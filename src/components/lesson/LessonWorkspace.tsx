@@ -337,7 +337,15 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
-              {next ? (
+              {unit.code === '6.3' ? (
+                <Link
+                  href="/certificate"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm sm:text-base font-semibold text-white hover:bg-accent-hover transition-colors shadow-sm"
+                >
+                  <Award className="h-4 w-4" />
+                  <span>{locale === 'zh' ? '查看并打印毕业证书 →' : 'View Capstone Certificate →'}</span>
+                </Link>
+              ) : next ? (
                 <Link
                   href={`/learn/${next.moduleSlug}/${next.slug}`}
                   className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm sm:text-base font-semibold text-white hover:bg-accent-hover transition-colors shadow-sm"

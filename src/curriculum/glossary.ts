@@ -217,4 +217,29 @@ export const GLOSSARY_TERMS: Record<string, GlossaryTerm> = {
       zh: '就像银行保险箱：虽然大家都在同一个金库里，但你的钥匙永远只能打开你自己的柜门。',
     },
   },
+
+  'rate-limit': {
+    id: 'rate-limit',
+    term: 'Rate Limit (429)',
+    definition: {
+      en: 'A cap on how many requests one user or IP can send in a time window. Exceeding it returns HTTP 429 Too Many Requests.',
+      zh: '限制单个用户或 IP 在单位时间内请求次数的防刷阈值，超出后服务器返回 HTTP 429 限流提示。',
+    },
+    analogy: {
+      en: 'Like a turnstile at a theme park: prevents a crowd from crushing the ride all at once.',
+      zh: '就像游乐场入口的限流闸机，防止瞬间涌入的客流把设施挤垮。',
+    },
+  },
+  webhook: {
+    id: 'webhook',
+    term: 'Webhook',
+    definition: {
+      en: 'An automated HTTP POST sent by a service (like Stripe) to your server when an event happens, verified using an HMAC signature.',
+      zh: '第三方服务（如 Stripe）在事件发生时主动向你服务器发送的 HTTP POST 通知，需用 HMAC 签名验真。',
+    },
+    analogy: {
+      en: 'Instead of calling the pizza shop every minute, they ring your doorbell when the pizza arrives.',
+      zh: '不用每分钟打电话问外卖到了没，骑手送到门口时会主动按响你的门铃。',
+    },
+  },
 };

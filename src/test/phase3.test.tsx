@@ -58,7 +58,7 @@ describe('Phase 3: Progressive Sandbox Reveal, Centered Quiz & Logo', () => {
       expect((entry.zh as string).trim().length, `${entry.path}.zh`).toBeGreaterThan(0);
     }
 
-    expect(FULL_IMPLEMENTED_UNITS).toHaveLength(6);
+    expect(FULL_IMPLEMENTED_UNITS.length).toBeGreaterThanOrEqual(6);
     for (const unit of FULL_IMPLEMENTED_UNITS) {
       expect(SIMULATOR_REGISTRY[unit.simulatorId], `Simulator ${unit.simulatorId}`).toBeDefined();
       expect(unit.steps).toHaveLength(3);

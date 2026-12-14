@@ -1,11 +1,19 @@
 import { CURRICULUM_ROADMAP, getAllRoadmapUnits } from './roadmap';
 import { MODULES_1_TO_2_UNITS } from './modules1to2';
 import { MODULE_2_UNITS } from './module2';
+import { MODULE_3_UNITS } from './module3';
+import { MODULE_4_UNITS } from './module4';
+import { MODULE_5_UNITS } from './module5';
+import { MODULE_6_UNITS } from './module6';
 import type { LessonUnit } from './types';
 
 export const FULL_IMPLEMENTED_UNITS: LessonUnit[] = [
   ...MODULES_1_TO_2_UNITS,
   ...MODULE_2_UNITS,
+  ...MODULE_3_UNITS,
+  ...MODULE_4_UNITS,
+  ...MODULE_5_UNITS,
+  ...MODULE_6_UNITS,
 ];
 
 const FULL_UNITS_BY_CODE = new Map<string, LessonUnit>(
@@ -20,36 +28,7 @@ export function getLessonUnitBySlugs(
     (u) => u.moduleSlug === moduleSlug && u.slug === unitSlug
   );
   if (!roadmapUnit) return null;
-
-  const full = FULL_UNITS_BY_CODE.get(roadmapUnit.code);
-  if (full) return full;
-
-  return {
-    code: roadmapUnit.code,
-    slug: roadmapUnit.slug,
-    moduleSlug: roadmapUnit.moduleSlug,
-    order: roadmapUnit.order,
-    title: roadmapUnit.title,
-    subtitle: roadmapUnit.summary,
-    estimatedMinutes: roadmapUnit.estimatedMinutes,
-    access: roadmapUnit.access,
-    xpReward: roadmapUnit.xpReward,
-    simulatorId: roadmapUnit.simulatorId,
-    glossaryIds: ['mcp', 'rag', 'sql', 'jwt'],
-    steps: [
-      {
-        id: `${roadmapUnit.code}-overview`,
-        heading: roadmapUnit.title,
-        body: roadmapUnit.summary,
-        keyTakeaway: {
-          en: 'Inspect the interactive architecture preview on the right to see how this unit connects into the stack.',
-          zh: '查看右侧的架构交互预览，了解本单元如何融入全栈 AI 系统。',
-        },
-      },
-    ],
-    missions: [],
-    quiz: [],
-  };
+  return FULL_UNITS_BY_CODE.get(roadmapUnit.code) ?? null;
 }
 
 export function getAdjacentUnits(moduleSlug: string, unitSlug: string): {
