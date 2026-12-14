@@ -27,8 +27,8 @@ export const MODULE_2_UNITS: LessonUnit[] = [
           zh: '1. 所有现代应用都是“客户端”与“服务器”的对话',
         },
         body: {
-          en: 'Your browser or phone is the [[client|Client]]. When you click a button, it sends a request across the internet to an [[api|API]] endpoint running on a [[server|Server]]—like placing an order at a restaurant counter.',
-          zh: '你的浏览器或手机 App 是 [[client|客户端]]。每次点击操作，都会向远程 [[server|服务器]] 上的 [[api|API 接口]] 发出一次请求——就像到柜台递交点单。',
+          en: 'Your browser or phone is the [[client|Client]]. When you click a button, it sends a request to an [[api|API]] running on a [[server|Server]], which replies with [[http|200 OK]] when everything succeeds.',
+          zh: '你的浏览器是 [[client|客户端]]。每次点击都会向远程 [[server|服务器]] 上的 [[api|API 接口]] 发请求，成功时会收到 [[http|200 OK]]。',
         },
         keyTakeaway: {
           en: 'GET asks to read data; POST asks the server to create or process something.',
@@ -38,16 +38,31 @@ export const MODULE_2_UNITS: LessonUnit[] = [
       {
         id: '2-1-step-2',
         heading: {
-          en: '2. Three HTTP Status Codes explain 90% of bugs',
-          zh: '2. 看懂这三个 HTTP 状态码，秒懂 90% 线上报错',
+          en: '2. 404 Not Found means the path is missing',
+          zh: '2. 404 Not Found 代表请求路径或资源不存在',
         },
         body: {
-          en: 'Every reply carries an [[http|HTTP Status Code]]: 200 OK means success, 404 Not Found means the URL or item does not exist, and 500 Internal Server Error means the server code or database crashed.',
-          zh: '每次响应都自带三位 [[http|HTTP 状态码]]：200 代表成功，404 代表地址或资源不存在（多半路径写错），500 则说明后端代码或数据库出了故障。',
+          en: 'If your frontend asks for a mistyped URL like /api/unknown, the server itself is fine—it politely replies 404 Not Found so you know the route does not exist.',
+          zh: '当客户端请求了拼错的地址（例如 /api/unknown）时，服务器本身没坏，它会返回 404 Not Found 告诉你找不到该路径。',
         },
         keyTakeaway: {
-          en: '4xx = caller mistake (bad path/input); 5xx = server-side failure.',
-          zh: '4xx 通常是调用方传错了地址或参数；5xx 则是服务端内部出错。',
+          en: '4xx codes usually point to a caller mistake such as a wrong path or missing input.',
+          zh: '4xx 系列状态码通常提示调用方写错了地址或参数。',
+        },
+      },
+      {
+        id: '2-1-step-3',
+        heading: {
+          en: '3. 500 means the Server or Database crashed',
+          zh: '3. 500 代表后端服务器或数据库发生了内部故障',
+        },
+        body: {
+          en: 'When the database goes offline or server code throws an unhandled exception, the server returns 500 Internal Server Error. Now flip on the DB Crash toggle to see it happen live.',
+          zh: '当数据库断线或后端代码崩溃时，服务器会返回 500 Internal Server Error。试着打开崩溃开关亲自触发一次。',
+        },
+        keyTakeaway: {
+          en: '5xx = server-side failure; checking server logs reveals the root cause.',
+          zh: '5xx 是服务端内部错误，需要查看后端日志排查根因。',
         },
       },
     ],
@@ -161,8 +176,8 @@ export const MODULE_2_UNITS: LessonUnit[] = [
           zh: '1. 铁律：永远不要信任浏览器发来的金额',
         },
         body: {
-          en: 'Because the [[client|Client]] runs on the user’s computer, anyone can open Browser DevTools and edit HTML or outgoing [[json|JSON]] requests—changing a $99 course into $1 before hitting Pay.',
-          zh: '因为 [[client|前端]] 运行在用户自己的电脑上，任何人都能打开浏览器开发者工具修改页面或即将发出的 [[json|JSON]] 数据——在付款前把 $99 的课程改成 $1。',
+          en: 'Because the [[client|Client]] runs on the user’s device, anyone can open Browser DevTools and edit outgoing [[json|JSON]]—turning a $99 item into $1 before clicking Pay.',
+          zh: '因为 [[client|前端]] 运行在用户自己的设备上，任何人都能打开浏览器 DevTools 修改即将发出的 [[json|JSON]]——在付款前把 $99 改成 $1。',
         },
         keyTakeaway: {
           en: 'Visual prices in the browser are for display only; they are never proof of cost.',
@@ -172,16 +187,31 @@ export const MODULE_2_UNITS: LessonUnit[] = [
       {
         id: '2-2-step-2',
         heading: {
-          en: '2. Server-Side DB Price Lookup stops the hack',
-          zh: '2. 让服务器亲自去数据库查原价',
+          en: '2. Turn on Server-Side DB Price Lookup',
+          zh: '2. 在后端开启数据库原价核验',
         },
         body: {
-          en: 'A safe [[server|Server]] ignores client-sent prices—or compares them against the true database price and immediately returns [[http|400 Bad Request]] (Price Tampering Rejected).',
-          zh: '安全的 [[server|服务器]] 只接收商品 ID，自己去数据库查真实单价；如果发现前端传来的金额对不上，立刻返回 [[http|400 Bad Request]] 拒绝交易。',
+          en: 'Now look at the Backend [[server|Server]] panel. A secure backend keeps true prices inside its database—enable Server-Side DB Price Lookup to protect the checkout.',
+          zh: '现在看右侧的后端 [[server|服务器]] 面板。安全的后端只认自己数据库里的真价格——先打开“开启服务端数据库价格核验”开关。',
         },
         keyTakeaway: {
-          en: 'Play the attacker first in DevTools, then enable Server Validation to catch yourself!',
-          zh: '先在右侧扮演黑客把价格改成 $1 体验漏洞，再开启后端查库防线亲手拦住自己。',
+          en: 'Your database is the single source of truth for pricing.',
+          zh: '数据库才是商品定价的唯一可信来源。',
+        },
+      },
+      {
+        id: '2-2-step-3',
+        heading: {
+          en: '3. Watch 400 Bad Request block the $1 hack',
+          zh: '3. 亲眼看 400 Bad Request 拦截 $1 改价攻击',
+        },
+        body: {
+          en: 'With Server Validation enabled, click Pay again using the tampered $1 amount. The server compares $1 against $99 in the DB and rejects it with [[http|400 Bad Request]].',
+          zh: '开启校验后，保持 $1 篡改金额再点一次支付。服务器比对数据库里的 $99，立刻用 [[http|400 Bad Request]] 拒绝交易。',
+        },
+        keyTakeaway: {
+          en: 'Always verify totals server-side before charging a card or granting access.',
+          zh: '在扣款或开通权限前，务必在服务端核对金额。',
         },
       },
     ],
@@ -302,31 +332,46 @@ export const MODULE_2_UNITS: LessonUnit[] = [
       {
         id: '2-3-step-1',
         heading: {
-          en: '1. APIs enforce strict Contracts (401 vs 422)',
-          zh: '1. 接口契约先查“你是谁”(401)，再查“写对没”(422)',
+          en: '1. Gate 1: Authentication (401 Unauthorized)',
+          zh: '1. 第一道关：身份鉴权（401 未授权）',
         },
         body: {
-          en: 'Before accepting data, an [[api|API]] checks your [[api-key|API Key]] or session (returning 401 Unauthorized if missing). Next, it validates your [[json|JSON]] payload structure—returning 422 if fields are malformed or missing.',
-          zh: '在接收数据前，[[api|API]] 会先核验 [[api-key|API 密钥]] 或登录态（缺失则报 401 未授权）；接着校验 [[json|JSON]] 结构（缺少必填字段则报 422 参数校验失败）。',
+          en: 'Before an [[api|API]] reads your data, it checks your [[api-key|API Key]] or session. Try sending a request before attaching the server key to see 401 Unauthorized.',
+          zh: '在 [[api|API]] 读取你的请求数据前，会先核验 [[api-key|API 密钥]]。先在不附带密钥时发一次请求，观察 401 拦截。',
         },
         keyTakeaway: {
-          en: '401 = missing/invalid credentials; 422 = valid caller, invalid JSON payload.',
-          zh: '401 代表身份凭证没带或不对；422 代表身份对了但提交的数据格式不合规定。',
+          en: '401 means missing or invalid credentials—never leak real keys in browser code.',
+          zh: '401 代表缺少或错误的凭证——切记不要把密钥放进浏览器端代码。',
         },
       },
       {
         id: '2-3-step-2',
         heading: {
-          en: '2. Route API Keys through your Backend Proxy',
-          zh: '2. 永远通过服务端代理携带私密密钥',
+          en: '2. Gate 2: Schema Validation (422 Error)',
+          zh: '2. 第二道关：JSON 数据契约校验（422 报错）',
         },
         body: {
-          en: 'Never attach paid third-party keys inside browser fetch calls or NEXT_PUBLIC_ variables. Keep the key on your server route and let the browser call your own endpoint.',
-          zh: '绝不能在前端 fetch 或 NEXT_PUBLIC_ 变量里放入付费第三方密钥。让浏览器先请求你自己的后端路由，再由后端悄悄带上密钥去调用下游服务。',
+          en: 'Once authenticated via your backend proxy, the API checks your [[json|JSON]] payload. If a required field like "quantity" is missing, it rejects with 422.',
+          zh: '通过服务端代理附上密钥后，接口会校验 [[json|JSON]] 结构。若缺少必填字段 "quantity"，则返回 422 校验失败。',
         },
         keyTakeaway: {
-          en: 'Authenticate first, validate schema second, and achieve 201 Created.',
-          zh: '先过 401 鉴权关、再过 422 格式关，最终稳稳拿到 201 Created。',
+          en: '401 = who are you?; 422 = valid caller, invalid JSON payload.',
+          zh: '401 查“你是谁”，422 查“数据写对没”。',
+        },
+      },
+      {
+        id: '2-3-step-3',
+        heading: {
+          en: '3. Fix the JSON Contract → 201 Created',
+          zh: '3. 修复 JSON 契约 → 成功拿到 201 Created',
+        },
+        body: {
+          en: 'Repair the JSON payload to include both "item" and "quantity": 2, then send again to pass both gates and receive [[http|201 Created]].',
+          zh: '补全 "item" 与 "quantity": 2 后再次发送，就能顺利通过两道关卡拿到 [[http|201 Created]]。',
+        },
+        keyTakeaway: {
+          en: 'Authenticate on the server + validate JSON schemas = reliable APIs.',
+          zh: '服务端鉴权 + 严格 JSON 契约校验 = 稳健可靠的接口。',
         },
       },
     ],

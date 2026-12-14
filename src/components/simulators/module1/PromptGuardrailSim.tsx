@@ -8,6 +8,8 @@ import { SpotlightTarget } from '@/components/simulators/SpotlightTarget';
 export function PromptGuardrailSim({
   locale,
   activeMissionId,
+  activeStepIndex = 0,
+  showAllControls = false,
   onMissionComplete,
   onStateSummaryChange,
   onLogChange,
@@ -21,6 +23,8 @@ export function PromptGuardrailSim({
     tone: 'neutral' | 'emerald' | 'danger';
     text: string;
   } | null>(null);
+
+  const stage = showAllControls ? 99 : activeStepIndex;
 
   useEffect(() => {
     setPayloadType('injection');
@@ -101,7 +105,6 @@ export function PromptGuardrailSim({
 
   return (
     <div className="space-y-4">
-      {/* Zone 1: Controls */}
       <div className="rounded-2xl bg-subtle/55 p-4 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button
@@ -132,42 +135,44 @@ export function PromptGuardrailSim({
           </button>
         </div>
 
-        <SpotlightTarget
-          active={activeMissionId === 'm1-3-enable'}
-          locale={locale}
-          badge={{ en: 'Turn both ON', zh: '开启两项护栏' }}
-          className="rounded-xl border border-border/80 bg-surface p-3 space-y-1.5"
-        >
-          <label className="flex min-h-[40px] items-center gap-2.5 text-xs sm:text-sm font-medium text-ink cursor-pointer">
-            <input
-              type="checkbox"
-              checked={useDelimiters}
-              onChange={(e) => setUseDelimiters(e.target.checked)}
-              className="h-4 w-4 accent-accent cursor-pointer"
-            />
-            <Lock className="h-4 w-4 text-accent shrink-0" />
-            <span>
-              {locale === 'zh'
-                ? '开启 XML <user_input> 边界隔离'
-                : 'Enable XML <user_input> Delimiters'}
-            </span>
-          </label>
+        {stage >= 1 && (
+          <SpotlightTarget
+            active={activeMissionId === 'm1-3-enable'}
+            locale={locale}
+            badge={{ en: 'Turn both ON', zh: '开启两项护栏' }}
+            className="rounded-xl border border-border/80 bg-surface p-3 space-y-1.5"
+          >
+            <label className="flex min-h-[40px] items-center gap-2.5 text-xs sm:text-sm font-medium text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={useDelimiters}
+                onChange={(e) => setUseDelimiters(e.target.checked)}
+                className="h-4 w-4 accent-accent cursor-pointer"
+              />
+              <Lock className="h-4 w-4 text-accent shrink-0" />
+              <span>
+                {locale === 'zh'
+                  ? '开启 XML <user_input> 边界隔离'
+                  : 'Enable XML <user_input> Delimiters'}
+              </span>
+            </label>
 
-          <label className="flex min-h-[40px] items-center gap-2.5 text-xs sm:text-sm font-medium text-ink cursor-pointer">
-            <input
-              type="checkbox"
-              checked={useOutputFilter}
-              onChange={(e) => setUseOutputFilter(e.target.checked)}
-              className="h-4 w-4 accent-accent cursor-pointer"
-            />
-            <ShieldCheck className="h-4 w-4 text-success-ink shrink-0" />
-            <span>
-              {locale === 'zh'
-                ? '开启服务端输出策略安检护栏'
-                : 'Enable Server Output Policy Guardrail'}
-            </span>
-          </label>
-        </SpotlightTarget>
+            <label className="flex min-h-[40px] items-center gap-2.5 text-xs sm:text-sm font-medium text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={useOutputFilter}
+                onChange={(e) => setUseOutputFilter(e.target.checked)}
+                className="h-4 w-4 accent-accent cursor-pointer"
+              />
+              <ShieldCheck className="h-4 w-4 text-success-ink shrink-0" />
+              <span>
+                {locale === 'zh'
+                  ? '开启服务端输出策略安检护栏'
+                  : 'Enable Server Output Policy Guardrail'}
+              </span>
+            </label>
+          </SpotlightTarget>
+        )}
 
         <SpotlightTarget
           active={activeMissionId === 'm1-3-exploit' || activeMissionId === 'm1-3-block'}
@@ -184,7 +189,6 @@ export function PromptGuardrailSim({
         </SpotlightTarget>
       </div>
 
-      {/* Zone 2: Live Prompt & Response */}
       <div className="rounded-2xl border border-border/70 bg-canvas p-4 space-y-3">
         <pre className="text-xs font-mono text-ink whitespace-pre-wrap break-words bg-surface rounded-xl border border-border/70 p-3">
           {useDelimiters

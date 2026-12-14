@@ -8,6 +8,8 @@ import { SpotlightTarget } from '@/components/simulators/SpotlightTarget';
 export function TemperatureLabSim({
   locale,
   activeMissionId,
+  activeStepIndex = 0,
+  showAllControls = false,
   onMissionComplete,
   onStateSummaryChange,
   onLogChange,
@@ -17,6 +19,8 @@ export function TemperatureLabSim({
   const [schemaMode, setSchemaMode] = useState(false);
   const [lastOutput, setLastOutput] = useState<string | null>(null);
   const [statusKind, setStatusKind] = useState<'idle' | 'ok' | 'error'>('idle');
+
+  const stage = showAllControls ? 99 : activeStepIndex;
 
   useEffect(() => {
     setTemperature(0.7);
@@ -105,7 +109,6 @@ export function TemperatureLabSim({
 
   return (
     <div className="space-y-4">
-      {/* Zone 1: Controls */}
       <div className="rounded-2xl bg-subtle/55 p-4 space-y-3.5">
         <SpotlightTarget
           active={sliderNeedsSpotlight}
@@ -147,25 +150,50 @@ export function TemperatureLabSim({
             onChange={(e) => setTemperature(Number(e.target.value))}
             className="w-full accent-accent cursor-pointer"
           />
+
+          {stage >= 1 && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setTemperature(0.1)}
+                className="min-h-[34px] rounded-lg border border-border/80 bg-canvas px-2.5 py-1 text-[11px] font-mono font-semibold text-ink hover:border-accent cursor-pointer"
+              >
+                0.1 {locale === 'zh' ? '严谨' : 'Strict'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTemperature(1.4)}
+                className="min-h-[34px] rounded-lg border border-border/80 bg-canvas px-2.5 py-1 text-[11px] font-mono font-semibold text-ink hover:border-accent cursor-pointer"
+              >
+                1.4 {locale === 'zh' ? '放飞' : 'Chaotic'}
+              </button>
+            </div>
+          )}
         </SpotlightTarget>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <SpotlightTarget active={activeMissionId === 'm1-2-schema'} locale={locale}>
-            <label className="inline-flex min-h-[44px] items-center gap-2.5 rounded-xl border border-border/80 bg-surface px-3 py-2 text-xs sm:text-sm font-medium text-ink cursor-pointer">
-              <input
-                type="checkbox"
-                checked={schemaMode}
-                onChange={(e) => setSchemaMode(e.target.checked)}
-                className="h-4 w-4 accent-accent rounded cursor-pointer"
-              />
-              <ShieldCheck className="h-4 w-4 text-success-ink" />
-              <span>
-                {locale === 'zh'
-                  ? '强制 JSON Schema 模式'
-                  : 'Enforce JSON Schema'}
-              </span>
-            </label>
-          </SpotlightTarget>
+          {stage >= 2 ? (
+            <SpotlightTarget active={activeMissionId === 'm1-2-schema'} locale={locale}>
+              <label className="inline-flex min-h-[44px] items-center gap-2.5 rounded-xl border border-border/80 bg-surface px-3 py-2 text-xs sm:text-sm font-medium text-ink cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={schemaMode}
+                  onChange={(e) => setSchemaMode(e.target.checked)}
+                  className="h-4 w-4 accent-accent rounded cursor-pointer"
+                />
+                <ShieldCheck className="h-4 w-4 text-success-ink" />
+                <span>
+                  {locale === 'zh'
+                    ? '强制 JSON Schema 模式'
+                    : 'Enforce JSON Schema'}
+                </span>
+              </label>
+            </SpotlightTarget>
+          ) : (
+            <span className="text-xs text-ink-secondary">
+              {locale === 'zh' ? '调整上方滑块后点击运行' : 'Dial the slider, then press Run'}
+            </span>
+          )}
 
           <button
             type="button"
@@ -178,7 +206,6 @@ export function TemperatureLabSim({
         </div>
       </div>
 
-      {/* Zone 2: Live Output */}
       <div className="rounded-2xl border border-border/70 bg-canvas p-4 space-y-2.5">
         <div className="flex items-center justify-between text-xs font-mono">
           <span className="text-ink-secondary">

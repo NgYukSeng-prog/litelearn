@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { RotateCcw, Sparkles, Terminal } from 'lucide-react';
+import { Eye, RotateCcw, Sparkles, Terminal } from 'lucide-react';
 import type { SimulatorLogEntry } from '@/curriculum/types';
 import type { Locale } from '@/i18n/types';
 
@@ -9,12 +9,16 @@ export function SimulatorFrame({
   title,
   locale,
   logEntry,
+  fullSandbox,
+  onToggleFullSandbox,
   onReset,
   children,
 }: {
   title: string;
   locale: Locale;
   logEntry: SimulatorLogEntry | null;
+  fullSandbox: boolean;
+  onToggleFullSandbox: () => void;
   onReset: () => void;
   children: React.ReactNode;
 }) {
@@ -30,7 +34,6 @@ export function SimulatorFrame({
 
   return (
     <div className="flex flex-col rounded-2xl border border-border/75 bg-surface shadow-md shadow-ink/5 overflow-hidden min-w-0">
-      {/* Calm Simulator Chrome */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-subtle/50 px-4 py-2.5">
         <div className="flex items-center gap-2 min-w-0">
           <Terminal className="h-4 w-4 text-accent shrink-0" />
@@ -39,7 +42,7 @@ export function SimulatorFrame({
           </span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
           <span
             className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${toneClasses[activeTone]}`}
           >
@@ -47,19 +50,30 @@ export function SimulatorFrame({
           </span>
           <button
             type="button"
-            onClick={onReset}
-            className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-border/80 bg-surface px-2.5 py-1 text-xs font-medium text-ink-secondary hover:text-ink transition-colors cursor-pointer"
+            onClick={onToggleFullSandbox}
+            aria-pressed={fullSandbox}
+            className={`inline-flex min-h-[34px] items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
+              fullSandbox
+                ? 'border-accent/40 bg-accent/10 text-accent'
+                : 'border-border/80 bg-surface text-ink-secondary hover:text-ink'
+            }`}
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <Eye className="h-3 w-3" />
+            <span>{locale === 'zh' ? '显示全部' : 'Full Sandbox'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onReset}
+            className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-border/80 bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:text-ink transition-colors cursor-pointer"
+          >
+            <RotateCcw className="h-3 w-3" />
             <span>{locale === 'zh' ? '重置' : 'Reset'}</span>
           </button>
         </div>
       </div>
 
-      {/* Interactive Stage */}
       <div className="p-4 sm:p-5 flex-1 min-w-0">{children}</div>
 
-      {/* Single-Line Coach Takeaway Strip */}
       <div className="border-t border-border/70 bg-subtle/40 px-4 py-2.5 flex items-center gap-2.5 min-w-0">
         <Sparkles className="h-4 w-4 text-accent shrink-0" />
         <p className="text-xs sm:text-sm text-ink leading-snug min-w-0 flex-1">

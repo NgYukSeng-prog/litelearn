@@ -8,6 +8,8 @@ import { SpotlightTarget } from '@/components/simulators/SpotlightTarget';
 export function HttpInspectorSim({
   locale,
   activeMissionId,
+  activeStepIndex = 0,
+  showAllControls = false,
   onMissionComplete,
   onStateSummaryChange,
   onLogChange,
@@ -21,6 +23,8 @@ export function HttpInspectorSim({
     label: string;
     body: string;
   } | null>(null);
+
+  const stage = showAllControls ? 99 : activeStepIndex;
 
   useEffect(() => {
     setMethod('GET');
@@ -106,7 +110,6 @@ export function HttpInspectorSim({
 
   return (
     <div className="space-y-4">
-      {/* Zone 1: Controls */}
       <div className="rounded-2xl bg-subtle/55 p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-xl border border-border/80 bg-surface p-1">
@@ -126,38 +129,46 @@ export function HttpInspectorSim({
             ))}
           </div>
 
-          <SpotlightTarget
-            active={activeMissionId === 'm2-1-404'}
-            locale={locale}
-            badge={{ en: 'Pick /api/unknown', zh: '选 /api/unknown' }}
-            className="flex-1 min-w-[160px]"
-          >
-            <select
-              value={path}
-              onChange={(e) => setPath(e.target.value as '/api/lessons' | '/api/unknown')}
-              aria-label="API Endpoint Path"
-              className="min-h-[44px] w-full rounded-xl border border-border/80 bg-surface px-3 py-2 font-mono text-xs sm:text-sm text-ink focus:border-accent focus:outline-none"
+          {stage >= 1 ? (
+            <SpotlightTarget
+              active={activeMissionId === 'm2-1-404'}
+              locale={locale}
+              badge={{ en: 'Pick /api/unknown', zh: '选 /api/unknown' }}
+              className="flex-1 min-w-[160px]"
             >
-              <option value="/api/lessons">/api/lessons</option>
-              <option value="/api/unknown">/api/unknown</option>
-            </select>
-          </SpotlightTarget>
+              <select
+                value={path}
+                onChange={(e) => setPath(e.target.value as '/api/lessons' | '/api/unknown')}
+                aria-label="API Endpoint Path"
+                className="min-h-[44px] w-full rounded-xl border border-border/80 bg-surface px-3 py-2 font-mono text-xs sm:text-sm text-ink focus:border-accent focus:outline-none"
+              >
+                <option value="/api/lessons">/api/lessons</option>
+                <option value="/api/unknown">/api/unknown</option>
+              </select>
+            </SpotlightTarget>
+          ) : (
+            <div className="min-h-[44px] flex-1 min-w-[160px] rounded-xl border border-border/80 bg-surface px-3 py-2 font-mono text-xs sm:text-sm text-ink flex items-center">
+              /api/lessons
+            </div>
+          )}
         </div>
 
-        <SpotlightTarget active={activeMissionId === 'm2-1-500'} locale={locale}>
-          <label className="flex min-h-[44px] items-center gap-2.5 rounded-xl border border-border/80 bg-surface px-3 py-2 text-xs sm:text-sm font-medium text-ink cursor-pointer">
-            <input
-              type="checkbox"
-              checked={dbCrash}
-              onChange={(e) => setDbCrash(e.target.checked)}
-              className="h-4 w-4 accent-danger cursor-pointer"
-            />
-            <AlertTriangle className="h-4 w-4 text-danger-ink shrink-0" />
-            <span>
-              {locale === 'zh' ? '模拟数据库崩溃 (触发 500)' : 'Simulate DB Crash (triggers 500)'}
-            </span>
-          </label>
-        </SpotlightTarget>
+        {stage >= 2 && (
+          <SpotlightTarget active={activeMissionId === 'm2-1-500'} locale={locale}>
+            <label className="flex min-h-[44px] items-center gap-2.5 rounded-xl border border-border/80 bg-surface px-3 py-2 text-xs sm:text-sm font-medium text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={dbCrash}
+                onChange={(e) => setDbCrash(e.target.checked)}
+                className="h-4 w-4 accent-danger cursor-pointer"
+              />
+              <AlertTriangle className="h-4 w-4 text-danger-ink shrink-0" />
+              <span>
+                {locale === 'zh' ? '模拟数据库崩溃 (触发 500)' : 'Simulate DB Crash (triggers 500)'}
+              </span>
+            </label>
+          </SpotlightTarget>
+        )}
 
         <SpotlightTarget active={activeMissionId === 'm2-1-200'} locale={locale}>
           <button
@@ -171,7 +182,6 @@ export function HttpInspectorSim({
         </SpotlightTarget>
       </div>
 
-      {/* Zone 2: Wire + Response */}
       <div className="rounded-2xl border border-border/70 bg-canvas p-4 space-y-3">
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div className="rounded-xl border border-border/70 bg-surface p-3 flex items-center gap-2.5">

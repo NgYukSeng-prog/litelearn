@@ -31,7 +31,7 @@ function collectLocalizedNodes(
   return out;
 }
 
-describe('Phase 3: Curriculum, Guided LessonWorkspace & Logo Integration', () => {
+describe('Phase 3: Progressive Sandbox Reveal, Centered Quiz & Logo', () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.stubEnv('NEXT_PUBLIC_STATIC_PREVIEW', 'true');
@@ -50,7 +50,7 @@ describe('Phase 3: Curriculum, Guided LessonWorkspace & Logo Integration', () =>
     expect(withBasePath('/litelearn-logo.jpeg')).toBe('/litelearn/litelearn-logo.jpeg');
   });
 
-  it('has 100% non-empty en/zh strings across GLOSSARY_TERMS and Modules 1–2', () => {
+  it('has 100% non-empty en/zh strings and 3 progressive steps across Modules 1–2', () => {
     const glossaryEntries = collectLocalizedNodes(GLOSSARY_TERMS, 'GLOSSARY_TERMS');
     expect(glossaryEntries.length).toBeGreaterThanOrEqual(30);
     for (const entry of glossaryEntries) {
@@ -61,9 +61,9 @@ describe('Phase 3: Curriculum, Guided LessonWorkspace & Logo Integration', () =>
     expect(FULL_IMPLEMENTED_UNITS).toHaveLength(6);
     for (const unit of FULL_IMPLEMENTED_UNITS) {
       expect(SIMULATOR_REGISTRY[unit.simulatorId], `Simulator ${unit.simulatorId}`).toBeDefined();
-      expect(unit.steps.length).toBeGreaterThanOrEqual(2);
-      expect(unit.missions.length).toBe(3);
-      expect(unit.quiz.length).toBe(2);
+      expect(unit.steps).toHaveLength(3);
+      expect(unit.missions).toHaveLength(3);
+      expect(unit.quiz).toHaveLength(2);
 
       const unitEntries = collectLocalizedNodes(unit, `Unit_${unit.code}`);
       for (const entry of unitEntries) {
@@ -92,7 +92,30 @@ describe('Phase 3: Curriculum, Guided LessonWorkspace & Logo Integration', () =>
     expect(proTier.features.some((f) => f.en.includes(`${TUTOR_DAILY_LIMITS.pro}`))).toBe(true);
   });
 
-  it('guides step-by-step with spotlight, auto-checks missions, and gates Quiz completion in Unit 1.2', () => {
+  it('progressively reveals Unit 1.1 simulator layers per step and supports Full Sandbox toggle', () => {
+    const unit11 = getLessonUnitBySlugs('llms-101', 'tokenizer-context')!;
+    render(
+      <AppProviders>
+        <LessonWorkspace unit={unit11} />
+      </AppProviders>
+    );
+
+    // Step 1: only prompt + token chunks visible
+    expect(screen.getByText('中文 Prompt')).toBeInTheDocument();
+    expect(screen.queryByText(/Context Window \(8,192 max\)/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Lite \(\$0\.10\/1M\)/i)).not.toBeInTheDocument();
+
+    // Advance to Step 2: Context Window appears, Frontier switcher still hidden
+    fireEvent.click(screen.getByRole('button', { name: /Next Step/i }));
+    expect(screen.getByText(/Context Window \(8,192 max\)/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Lite \(\$0\.10\/1M\)/i)).not.toBeInTheDocument();
+
+    // Full Sandbox toggle reveals everything
+    fireEvent.click(screen.getByRole('button', { name: /Full Sandbox/i }));
+    expect(screen.getByText(/Lite \(\$0\.10\/1M\)/i)).toBeInTheDocument();
+  });
+
+  it('runs Unit 1.2 progressive steps, centered 1-question-at-a-time Quiz, and Celebration card', () => {
     const unit12 = getLessonUnitBySlugs('llms-101', 'temperature-hallucinations')!;
     render(
       <AppProviders>
@@ -100,42 +123,47 @@ describe('Phase 3: Curriculum, Guided LessonWorkspace & Logo Integration', () =>
       </AppProviders>
     );
 
-    // Step 1 shows glossary + active "Your Turn" + spotlight "Try this" badge
+    // Step 1: Glossary + High temp mission (Schema checkbox not yet revealed)
     fireEvent.click(screen.getByRole('button', { name: 'Temperature' }));
     expect(screen.getByRole('note')).toBeInTheDocument();
-    expect(screen.getByText(/Slide ≥ 1\.2 \+ Run/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Enforce JSON Schema/i)).not.toBeInTheDocument();
 
-    // Quiz is hidden until user advances to Quiz
-    expect(screen.queryByText(/Quick Check/i)).not.toBeInTheDocument();
-
-    // Complete Mission 1 (Temp >= 1.2 -> Run)
     const slider = screen.getByLabelText(/Temperature:/i);
     fireEvent.change(slider, { target: { value: '1.4' } });
     fireEvent.click(screen.getByRole('button', { name: /Run Model/i }));
-    expect(screen.getByText(/1 \/ 3 completed/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/✓ Nice! \+15 XP/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/✓ Step ready!/i)).toBeInTheDocument();
 
-    // Advance to Step 2 and complete Mission 2 (Temp <= 0.2 -> Run)
-    fireEvent.click(screen.getByRole('button', { name: /Continue to Step 2/i }));
+    // Step 2: Low temp mission
+    fireEvent.click(screen.getByRole('button', { name: /Next Step/i }));
     fireEvent.change(slider, { target: { value: '0.1' } });
     fireEvent.click(screen.getByRole('button', { name: /Run Model/i }));
     expect(screen.getByText(/2 \/ 3 completed/i)).toBeInTheDocument();
 
-    // Advance to Step 3 and complete Mission 3 (Schema Mode -> Run)
-    fireEvent.click(screen.getByRole('button', { name: /Continue to Step 3/i }));
+    // Step 3: Schema Mode revealed & completed
+    fireEvent.click(screen.getByRole('button', { name: /Next Step/i }));
     fireEvent.click(screen.getByLabelText(/Enforce JSON Schema/i));
     fireEvent.click(screen.getByRole('button', { name: /Run Model/i }));
     expect(screen.getByText(/3 \/ 3 completed/i)).toBeInTheDocument();
 
-    // Open Quick Check Quiz and pass both questions
-    fireEvent.click(screen.getByRole('button', { name: /Start Quick Quiz/i }));
-    expect(screen.getByText(/Quick Check/i)).toBeInTheDocument();
+    // Centered Quiz Mode: hides simulator and shows Question 1 of 2
+    fireEvent.click(screen.getByRole('button', { name: /Start Quick Check/i }));
+    expect(screen.queryByRole('button', { name: /Run Model/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/Question 1 of 2/i)).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: /0\.0 – 0\.2/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Next Question/i }));
+
+    expect(screen.getByText(/Question 2 of 2/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /No—if the model lacks facts/i }));
-    expect(screen.getByText('Unit Complete')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Complete Unit/i }));
+
+    // Unit Complete Celebration Card
+    expect(screen.getByText(/Unit Complete!/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Continue to Next Unit \(1\.3\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Review Sandbox/i })).toBeInTheDocument();
   });
 
-  it('auto-checks checkout price-hack missions in Unit 2.2', () => {
+  it('progressively reveals Server panel in Unit 2.2 and blocks $1 tampering', () => {
     const unit22 = getLessonUnitBySlugs('servers-apis', 'checkout-price-hack')!;
     render(
       <AppProviders>
@@ -143,15 +171,20 @@ describe('Phase 3: Curriculum, Guided LessonWorkspace & Logo Integration', () =>
       </AppProviders>
     );
 
+    // Step 1: Only Browser DevTools visible
+    expect(screen.queryByLabelText(/Enable Server-Side DB Price Lookup/i)).not.toBeInTheDocument();
     const priceInput = screen.getByLabelText(/clientPrice payload/i);
     fireEvent.change(priceInput, { target: { value: '1' } });
     fireEvent.click(screen.getByRole('button', { name: /Pay Now/i }));
     expect(screen.getByText(/1 \/ 3 completed/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Continue to Step 2/i }));
+    // Step 2: Backend Server panel revealed
+    fireEvent.click(screen.getByRole('button', { name: /Next Step/i }));
     fireEvent.click(screen.getByLabelText(/Enable Server-Side DB Price Lookup/i));
     expect(screen.getByText(/2 \/ 3 completed/i)).toBeInTheDocument();
 
+    // Step 3: Re-run Pay with $1 -> 400 Price Tampering Rejected
+    fireEvent.click(screen.getByRole('button', { name: /Next Step/i }));
     fireEvent.click(screen.getByRole('button', { name: /Pay Now/i }));
     expect(screen.getByText(/3 \/ 3 completed/i)).toBeInTheDocument();
     expect(screen.getAllByText(/400 Price Tampering Rejected/i).length).toBeGreaterThan(0);

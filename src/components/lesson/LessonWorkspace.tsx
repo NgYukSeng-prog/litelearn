@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   BookOpen,
   CheckCircle2,
   ChevronLeft,
@@ -12,7 +13,9 @@ import {
   HelpCircle,
   Lock,
   Moon,
+  RotateCcw,
   Sparkles,
+  Star,
   Sun,
   Wrench,
   X,
@@ -29,7 +32,7 @@ import { GlossaryText } from './GlossaryText';
 import { SimulatorFrame } from './SimulatorFrame';
 import { getAdjacentUnits, getModuleBySlug } from '@/curriculum/units';
 
-type MobileTab = 'guide' | 'sandbox' | 'quiz';
+type MobileTab = 'guide' | 'sandbox';
 
 export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
   const { locale, setLocale } = useLocale();
@@ -44,7 +47,9 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
 
   const savedRecord = snapshot.units[unit.code];
   const [stepIndex, setStepIndex] = useState(0);
+  const [questionIndex, setQuestionIndex] = useState(0);
   const [mobileTab, setMobileTab] = useState<MobileTab>('guide');
+  const [fullSandbox, setFullSandbox] = useState(false);
   const [completedMissions, setCompletedMissions] = useState<string[]>(
     savedRecord?.completedMissions ?? []
   );
@@ -52,6 +57,7 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
   const [quizPassed, setQuizPassed] = useState<boolean>(
     savedRecord?.quizPassed ?? false
   );
+  const [showCelebration, setShowCelebration] = useState<boolean>(false);
   const [resetSignal, setResetSignal] = useState(0);
   const [logEntry, setLogEntry] = useState<SimulatorLogEntry | null>(null);
   const [sandboxSummary, setSandboxSummary] = useState('');
@@ -74,23 +80,13 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
   );
 
   const isQuizStage = stepIndex >= unit.steps.length;
-  const currentStep = unit.steps[Math.min(stepIndex, Math.max(0, unit.steps.length - 1))];
+  const currentStep =
+    unit.steps[Math.min(stepIndex, Math.max(0, unit.steps.length - 1))];
 
   const activeMission: MissionTask | null = useMemo(() => {
     if (unit.missions.length === 0) return null;
-    if (isQuizStage) {
-      return unit.missions.find((m) => !completedMissions.includes(m.id)) ?? null;
-    }
-    const isLastReadingStep = stepIndex === unit.steps.length - 1;
-    if (isLastReadingStep && unit.missions.length > unit.steps.length) {
-      const remaining = unit.missions.slice(stepIndex);
-      return (
-        remaining.find((m) => !completedMissions.includes(m.id)) ??
-        remaining[remaining.length - 1]
-      );
-    }
     return unit.missions[stepIndex] ?? unit.missions[unit.missions.length - 1];
-  }, [completedMissions, isQuizStage, stepIndex, unit.missions, unit.steps.length]);
+  }, [stepIndex, unit.missions]);
 
   const activeMissionDone = activeMission
     ? completedMissions.includes(activeMission.id)
@@ -145,49 +141,88 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
   );
 
   const handleSelectOption = (questionId: string, optionId: string) => {
-    const nextAnswers = { ...selectedAnswers, [questionId]: optionId };
-    setSelectedAnswers(nextAnswers);
-
-    const nowAllCorrect =
-      unit.quiz.length > 0 &&
-      unit.quiz.every((q) => nextAnswers[q.id] === q.correctOptionId);
-
-    if (nowAllCorrect && allMissionsDone && !quizPassed) {
-      setQuizPassed(true);
-      persistProgress(completedMissions, true);
-    }
+    setSelectedAnswers((prev) => ({ ...prev, [questionId]: optionId }));
   };
 
-  useEffect(() => {
-    if (allQuizCorrect && allMissionsDone && !quizPassed) {
-      setQuizPassed(true);
-      persistProgress(completedMissions, true);
-    }
-  }, [allQuizCorrect, allMissionsDone, quizPassed, completedMissions, persistProgress]);
+  const handleFinishQuiz = () => {
+    if (!allQuizCorrect) return;
+    setQuizPassed(true);
+    setShowCelebration(true);
+    persistProgress(completedMissions, true);
+  };
 
   const handleResetDemo = () => {
     setResetSignal((n) => n + 1);
     setLogEntry(null);
   };
 
-  const goToNextStage = () => {
-    if (stepIndex < unit.steps.length) {
-      const nextIdx = stepIndex + 1;
-      setStepIndex(nextIdx);
-      if (nextIdx >= unit.steps.length) {
-        setMobileTab('quiz');
-      }
+  const goToStage = (idx: number) => {
+    setStepIndex(idx);
+    if (idx < unit.steps.length) {
+      setShowCelebration(false);
+    } else {
+      setQuestionIndex(0);
     }
   };
 
-  const nextButtonLabel =
-    stepIndex < unit.steps.length - 1
-      ? locale === 'zh'
-        ? `继续第 ${stepIndex + 2} 步 →`
-        : `Continue to Step ${stepIndex + 2} →`
-      : locale === 'zh'
-      ? '开始 2 题快测 →'
-      : 'Start Quick Quiz →';
+  const goToNextStep = () => {
+    if (stepIndex < unit.steps.length - 1) {
+      setStepIndex(stepIndex + 1);
+      setMobileTab('guide');
+    } else {
+      setStepIndex(unit.steps.length);
+      setQuestionIndex(0);
+    }
+  };
+
+  const renderStageStepper = (compact = false) => (
+    <nav
+      aria-label="Lesson Stages"
+      className={`inline-flex items-center gap-1 rounded-full border border-border/70 bg-subtle/75 p-0.5 ${
+        compact ? 'w-full justify-center' : ''
+      }`}
+    >
+      {unit.steps.map((s, idx) => {
+        const active = stepIndex === idx;
+        const mission = unit.missions[idx];
+        const done = mission ? completedMissions.includes(mission.id) : false;
+        return (
+          <React.Fragment key={s.id}>
+            <button
+              type="button"
+              onClick={() => goToStage(idx)}
+              aria-current={active ? 'step' : undefined}
+              className={`inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-[11px] font-mono font-bold transition-colors cursor-pointer ${
+                active
+                  ? 'bg-accent text-white shadow-xs'
+                  : done
+                  ? 'bg-success/15 text-success-ink hover:bg-success/25'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              {done && !active ? `✓ ${idx + 1}` : `${idx + 1}`}
+            </button>
+            <span className="text-[10px] text-ink-secondary/40 select-none">→</span>
+          </React.Fragment>
+        );
+      })}
+      <button
+        type="button"
+        onClick={() => goToStage(unit.steps.length)}
+        aria-current={isQuizStage ? 'step' : undefined}
+        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+          isQuizStage
+            ? 'bg-accent text-white shadow-xs'
+            : quizPassed
+            ? 'bg-success/15 text-success-ink hover:bg-success/25'
+            : 'text-ink-secondary hover:text-ink'
+        }`}
+      >
+        <Star className="h-3 w-3" />
+        <span>{locale === 'zh' ? '快测' : 'Quiz'}</span>
+      </button>
+    </nav>
+  );
 
   const renderTopLessonBar = () => (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-surface/95 backdrop-blur-md pt-[env(safe-area-inset-top)]">
@@ -215,52 +250,7 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
             <span className="font-mono text-accent mr-1.5">{unit.code}</span>
             {unit.title[locale]}
           </p>
-          <div
-            role="tablist"
-            aria-label="Lesson Steps"
-            className="mt-1 inline-flex items-center gap-1 rounded-full border border-border/70 bg-subtle/70 p-0.5"
-          >
-            {unit.steps.map((s, idx) => {
-              const active = stepIndex === idx;
-              const mission = unit.missions[idx];
-              const done = mission ? completedMissions.includes(mission.id) : false;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setStepIndex(idx)}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-accent text-white shadow-xs'
-                      : done
-                      ? 'text-success-ink hover:bg-surface'
-                      : 'text-ink-secondary hover:text-ink'
-                  }`}
-                >
-                  {locale === 'zh' ? `第 ${idx + 1} 步` : `Step ${idx + 1}`}
-                </button>
-              );
-            })}
-            {unit.quiz.length > 0 && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={isQuizStage}
-                onClick={() => setStepIndex(unit.steps.length)}
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                  isQuizStage
-                    ? 'bg-accent text-white shadow-xs'
-                    : quizPassed
-                    ? 'text-success-ink hover:bg-surface'
-                    : 'text-ink-secondary hover:text-ink'
-                }`}
-              >
-                {locale === 'zh' ? '快测' : 'Quiz'}
-              </button>
-            )}
-          </div>
+          <div className="mt-1">{renderStageStepper()}</div>
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -318,114 +308,211 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
       </div>
     </header>
   );
-  const renderQuizCard = () => (
-    <div className="rounded-2xl border border-border/80 bg-surface p-5 sm:p-6 shadow-sm space-y-5">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <HelpCircle className="h-5 w-5 text-accent shrink-0" />
-          <h2 className="text-base sm:text-lg font-bold text-ink">
-            {locale === 'zh' ? '快速检验（2 题）' : 'Quick Check (2 Questions)'}
-          </h2>
+  const renderCenteredQuizStage = () => {
+    if (showCelebration || quizPassed) {
+      return (
+        <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:py-16">
+          <div className="rounded-3xl border border-success/40 bg-surface p-7 sm:p-10 shadow-lg text-center space-y-6">
+            <div className="flex justify-center">
+              <LiteLearnLogo iconOnly size="lg" className="scale-125" />
+            </div>
+
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-3.5 py-1 text-xs font-bold text-success-ink">
+              <Award className="h-4 w-4" />
+              <span>{locale === 'zh' ? '单元已通关！' : 'Unit Complete!'}</span>
+            </div>
+
+            <div className="space-y-2">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-ink">
+                {unit.title[locale]}
+              </h1>
+              <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-lg mx-auto">
+                {unit.subtitle[locale]}
+              </p>
+            </div>
+
+            <div className="inline-flex items-center gap-2 rounded-2xl border border-spark/40 bg-spark/10 px-5 py-2.5 text-sm font-mono font-bold text-spark-ink">
+              <Zap className="h-4 w-4" />
+              <span>+{unit.xpReward} XP</span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
+              {next ? (
+                <Link
+                  href={`/learn/${next.moduleSlug}/${next.slug}`}
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm sm:text-base font-semibold text-white hover:bg-accent-hover transition-colors shadow-sm"
+                >
+                  <span>
+                    {locale === 'zh'
+                      ? `继续下一单元 (${next.code}) →`
+                      : `Continue to Next Unit (${next.code}) →`}
+                  </span>
+                </Link>
+              ) : (
+                <Link
+                  href="/learn"
+                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm sm:text-base font-semibold text-white hover:bg-accent-hover transition-colors"
+                >
+                  <span>{locale === 'zh' ? '返回学习地图 →' : 'Back to Learning Map →'}</span>
+                </Link>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCelebration(false);
+                  setStepIndex(0);
+                  setMobileTab('sandbox');
+                }}
+                className="inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border border-border bg-canvas px-5 py-3 text-sm font-semibold text-ink hover:bg-subtle cursor-pointer"
+              >
+                <RotateCcw className="h-4 w-4 text-ink-secondary" />
+                <span>{locale === 'zh' ? '回顾沙盒' : 'Review Sandbox'}</span>
+              </button>
+            </div>
+          </div>
         </div>
-        {quizPassed && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-3 py-1 text-xs font-bold text-success-ink">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            {locale === 'zh' ? '已通关' : 'Unit Complete'}
-          </span>
-        )}
-      </div>
+      );
+    }
 
-      {unit.quiz.length === 0 ? (
-        <p className="text-sm text-ink-secondary">
-          {locale === 'zh'
-            ? '使用右侧互动预览浏览本单元的核心系统流转。'
-            : 'Use the interactive flow preview to explore how this stage fits into the full architecture.'}
-        </p>
-      ) : (
-        <div className="space-y-5">
-          {unit.quiz.map((q, qIdx) => {
-            const chosen = selectedAnswers[q.id];
-            const isCorrect = chosen === q.correctOptionId;
-            return (
-              <div key={q.id} className="space-y-2.5">
-                <p className="text-sm font-semibold text-ink leading-snug">
-                  {qIdx + 1}. {q.prompt[locale]}
-                </p>
-                <div className="space-y-2">
-                  {q.options.map((opt) => {
-                    const active = chosen === opt.id;
-                    const optCorrect = opt.id === q.correctOptionId;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => handleSelectOption(q.id, opt.id)}
-                        className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-xs sm:text-sm transition-colors cursor-pointer ${
-                          active
-                            ? optCorrect
-                              ? 'border-success/60 bg-success/10 text-ink font-semibold'
-                              : 'border-danger/60 bg-danger/10 text-ink'
-                            : 'border-border/80 bg-canvas text-ink hover:border-accent/50'
-                        }`}
-                      >
-                        <span className="min-w-0 flex-1">{opt.text[locale]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {chosen && (
-                  <p
-                    className={`text-xs leading-relaxed rounded-xl px-3.5 py-2.5 ${
-                      isCorrect
-                        ? 'bg-success/10 text-success-ink'
-                        : 'bg-danger/10 text-danger-ink'
-                    }`}
-                  >
-                    {q.explanation[locale]}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-
-          {allQuizCorrect && !allMissionsDone && (
-            <div className="rounded-xl border border-spark/40 bg-spark/10 px-3.5 py-2.5 text-xs text-spark-ink font-medium">
+    if (unit.quiz.length === 0) {
+      return (
+        <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:py-16">
+          <div className="rounded-3xl border border-border bg-surface p-7 shadow-sm text-center space-y-5">
+            <p className="text-sm text-ink-secondary">
               {locale === 'zh'
-                ? '题目全部答对！请在沙盒中完成剩余任务即可正式通关。'
-                : 'Quiz answers look great! Finish the remaining sandbox action to complete this unit.'}
+                ? '使用沙盒交互流转来探索本单元系统架构。'
+                : 'Explore the interactive architecture preview in the sandbox.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setStepIndex(0)}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white cursor-pointer"
+            >
+              {locale === 'zh' ? '返回沙盒' : 'Review Sandbox'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    const q = unit.quiz[Math.min(questionIndex, unit.quiz.length - 1)];
+    const chosen = selectedAnswers[q.id];
+    const isCorrect = chosen === q.correctOptionId;
+    const isLastQuestion = questionIndex >= unit.quiz.length - 1;
+
+    return (
+      <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:py-14">
+        <div className="rounded-3xl border border-border/80 bg-surface p-6 sm:p-8 shadow-md space-y-6">
+          <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-4">
+            <div className="flex items-center gap-2">
+              <HelpCircle className="h-5 w-5 text-accent shrink-0" />
+              <span className="text-xs font-mono font-bold uppercase tracking-wider text-accent">
+                {locale === 'zh'
+                  ? `快速检验 · 第 ${questionIndex + 1} / ${unit.quiz.length} 题`
+                  : `Question ${questionIndex + 1} of ${unit.quiz.length}`}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStepIndex(Math.max(0, unit.steps.length - 1))}
+              className="text-xs font-semibold text-ink-secondary hover:text-ink cursor-pointer"
+            >
+              {locale === 'zh' ? '← 回到沙盒' : '← Review Sandbox'}
+            </button>
+          </div>
+
+          <h2 className="text-lg sm:text-xl font-bold text-ink leading-snug">
+            {q.prompt[locale]}
+          </h2>
+
+          <div className="space-y-2.5">
+            {q.options.map((opt) => {
+              const active = chosen === opt.id;
+              const optCorrect = opt.id === q.correctOptionId;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleSelectOption(q.id, opt.id)}
+                  className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left text-sm sm:text-base transition-all cursor-pointer ${
+                    active
+                      ? optCorrect
+                        ? 'border-success bg-success/10 text-ink font-semibold ring-1 ring-success/30'
+                        : 'border-danger bg-danger/10 text-ink ring-1 ring-danger/30'
+                      : 'border-border/80 bg-canvas text-ink hover:border-accent/50 hover:bg-subtle/50'
+                  }`}
+                >
+                  <span className="min-w-0 flex-1">{opt.text[locale]}</span>
+                  {active && optCorrect && (
+                    <CheckCircle2 className="h-5 w-5 text-success-ink shrink-0" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {chosen && (
+            <div
+              className={`rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
+                isCorrect
+                  ? 'bg-success/10 text-success-ink border border-success/30'
+                  : 'bg-danger/10 text-danger-ink border border-danger/30'
+              }`}
+            >
+              {q.explanation[locale]}
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          {isLastQuestion && allQuizCorrect && !allMissionsDone && (
+            <div className="rounded-xl border border-spark/40 bg-spark/10 px-4 py-2.5 text-xs text-spark-ink font-medium">
+              {locale === 'zh'
+                ? '题目已答对！回到沙盒完成剩余动手任务后，即可领取通关奖励。'
+                : 'Answers look great! Complete the remaining sandbox action to claim your unit XP.'}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-3 pt-2">
             <button
               type="button"
               onClick={() => {
-                setStepIndex(Math.max(0, unit.steps.length - 1));
-                setMobileTab('guide');
+                if (questionIndex > 0) {
+                  setQuestionIndex(questionIndex - 1);
+                } else {
+                  setStepIndex(Math.max(0, unit.steps.length - 1));
+                }
               }}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-border/80 bg-canvas px-3.5 py-2 text-xs font-semibold text-ink hover:bg-subtle cursor-pointer"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-border/80 bg-canvas px-4 py-2 text-xs sm:text-sm font-semibold text-ink hover:bg-subtle cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
-              <span>{locale === 'zh' ? '回到步骤' : 'Back to Steps'}</span>
+              <span>{locale === 'zh' ? '上一题' : 'Back'}</span>
             </button>
 
-            {quizPassed && next && (
-              <Link
-                href={`/learn/${next.moduleSlug}/${next.slug}`}
-                className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover transition-colors"
+            {!isLastQuestion ? (
+              <button
+                type="button"
+                disabled={!isCorrect}
+                onClick={() => setQuestionIndex(questionIndex + 1)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-40 cursor-pointer disabled:cursor-default transition-colors"
               >
-                <span>
-                  {locale === 'zh'
-                    ? `下一单元 (${next.code}) →`
-                    : `Next Unit (${next.code}) →`}
-                </span>
-              </Link>
+                <span>{locale === 'zh' ? '下一题 →' : 'Next Question →'}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!allQuizCorrect || !allMissionsDone}
+                onClick={handleFinishQuiz}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-success px-5 py-2.5 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-40 cursor-pointer disabled:cursor-default transition-opacity"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                <span>{locale === 'zh' ? '完成并领奖 →' : 'Complete Unit →'}</span>
+              </button>
             )}
           </div>
         </div>
-      )}
-    </div>
-  );
+      </div>
+    );
+  };
 
   const renderFocusedCoachCard = () => (
     <div className="rounded-2xl border border-border/80 bg-surface p-5 sm:p-6 shadow-sm space-y-5">
@@ -440,9 +527,7 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
                   key={m.id}
                   type="button"
                   title={m.label[locale]}
-                  onClick={() =>
-                    setStepIndex(Math.min(mIdx, Math.max(0, unit.steps.length - 1)))
-                  }
+                  onClick={() => goToStage(Math.min(mIdx, Math.max(0, unit.steps.length - 1)))}
                   className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-mono font-bold transition-all cursor-pointer ${
                     done
                       ? 'bg-success/15 text-success-ink border border-success/40'
@@ -529,30 +614,6 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
           )}
         </div>
       )}
-
-      <div className="flex items-center justify-between gap-2.5 pt-1">
-        <button
-          type="button"
-          disabled={stepIndex === 0}
-          onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-          className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-border/80 bg-canvas px-3.5 py-2 text-xs font-semibold text-ink disabled:opacity-40 cursor-pointer disabled:cursor-default"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          <span>{locale === 'zh' ? '上一步' : 'Back'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={goToNextStage}
-          className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all cursor-pointer ${
-            activeMissionDone
-              ? 'bg-accent text-white shadow-sm hover:bg-accent-hover'
-              : 'border border-accent/35 bg-accent/10 text-accent hover:bg-accent/20'
-          }`}
-        >
-          <span>{nextButtonLabel}</span>
-        </button>
-      </div>
     </div>
   );
 
@@ -631,157 +692,178 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
     <div className="flex flex-col flex-1 min-w-0 bg-canvas">
       {renderTopLessonBar()}
 
-      <div className="lg:hidden border-b border-border/80 bg-surface/80 px-4 py-2">
-        <div className="flex items-center justify-between gap-2 mb-2 md:hidden">
-          <p className="text-xs font-bold text-ink truncate">
-            <span className="font-mono text-accent mr-1.5">{unit.code}</span>
-            {unit.title[locale]}
-          </p>
-          <span className="font-mono text-[11px] font-semibold text-ink-secondary shrink-0">
-            {completedMissions.length}/{unit.missions.length}
-          </span>
+      {/* Mobile Compact Stage Stepper + 2-Tab Switcher (< lg) */}
+      <div className="lg:hidden border-b border-border/80 bg-surface/85 px-4 py-2.5 space-y-2">
+        <div className="md:hidden space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-bold text-ink truncate">
+              <span className="font-mono text-accent mr-1.5">{unit.code}</span>
+              {unit.title[locale]}
+            </p>
+            <span className="font-mono text-[11px] font-semibold text-ink-secondary shrink-0">
+              {completedMissions.length}/{unit.missions.length}
+            </span>
+          </div>
+          {renderStageStepper(true)}
         </div>
-        <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-border/80 bg-subtle p-1">
-          {(
-            [
-              { id: 'guide', icon: BookOpen, label: locale === 'zh' ? '指引' : 'Guide' },
-              { id: 'sandbox', icon: FlaskConical, label: locale === 'zh' ? '沙盒' : 'Sandbox' },
-              { id: 'quiz', icon: HelpCircle, label: locale === 'zh' ? '快测' : 'Quiz' },
-            ] as const
-          ).map((tab) => {
-            const Icon = tab.icon;
-            const active = mobileTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setMobileTab(tab.id);
-                  if (tab.id === 'quiz') {
-                    setStepIndex(unit.steps.length);
-                  } else if (tab.id === 'guide' && isQuizStage) {
-                    setStepIndex(0);
-                  }
-                }}
-                className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                  active
-                    ? 'bg-surface text-ink shadow-xs'
-                    : 'text-ink-secondary hover:text-ink'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+
+        {!isQuizStage && (
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-border/80 bg-subtle p-1">
+            <button
+              type="button"
+              onClick={() => setMobileTab('guide')}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                mobileTab === 'guide'
+                  ? 'bg-surface text-ink shadow-xs'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>{locale === 'zh' ? '学习指引' : 'Guide'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileTab('sandbox')}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                mobileTab === 'sandbox'
+                  ? 'bg-surface text-ink shadow-xs'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <FlaskConical className="h-3.5 w-3.5" />
+              <span>{locale === 'zh' ? '动手沙盒' : 'Sandbox'}</span>
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div
-            className={`lg:col-span-5 space-y-4 min-w-0 ${
-              mobileTab === 'sandbox' ? 'hidden lg:block' : ''
-            }`}
-          >
-            {isQuizStage || mobileTab === 'quiz'
-              ? renderQuizCard()
-              : renderFocusedCoachCard()}
-          </div>
-
-          <div
-            className={`lg:col-span-7 min-w-0 space-y-4 ${
-              mobileTab === 'sandbox' ? 'block' : 'hidden lg:block'
-            }`}
-          >
-            {activeMission && (
+      {/* Main Content: Dedicated Centered Quiz Mode OR Progressive Split-Screen */}
+      <div className="flex-1 min-w-0">
+        {isQuizStage ? (
+          renderCenteredQuizStage()
+        ) : (
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <div
-                className={`lg:hidden rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${
-                  activeMissionDone
-                    ? 'border-success/50 bg-success/10'
-                    : 'border-spark/55 bg-spark/10'
+                className={`lg:col-span-5 space-y-4 min-w-0 ${
+                  mobileTab === 'sandbox' ? 'hidden lg:block' : ''
                 }`}
               >
-                <div className="min-w-0 flex-1">
-                  <p
-                    className={`text-[11px] font-bold uppercase tracking-wider ${
-                      activeMissionDone ? 'text-success-ink' : 'text-spark-ink'
+                {renderFocusedCoachCard()}
+              </div>
+
+              <div
+                className={`lg:col-span-7 min-w-0 space-y-4 ${
+                  mobileTab === 'sandbox' ? 'block' : 'hidden lg:block'
+                }`}
+              >
+                {activeMission && (
+                  <div
+                    className={`lg:hidden rounded-2xl border p-3.5 flex items-center justify-between gap-3 ${
+                      activeMissionDone
+                        ? 'border-success/50 bg-success/10'
+                        : 'border-spark/55 bg-spark/10'
                     }`}
                   >
-                    {activeMissionDone
-                      ? locale === 'zh'
-                        ? '✓ 太棒了！+15 XP'
-                        : '✓ Nice! +15 XP'
-                      : locale === 'zh'
-                      ? '👉 当前目标'
-                      : '👉 Your Turn'}
-                  </p>
-                  <p className="text-xs font-semibold text-ink leading-snug mt-0.5">
-                    {activeMission.label[locale]}
-                  </p>
-                </div>
-                {activeMissionDone && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      goToNextStage();
-                      setMobileTab(
-                        stepIndex >= unit.steps.length - 1 ? 'quiz' : 'guide'
-                      );
-                    }}
-                    className="shrink-0 min-h-[38px] rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-white"
-                  >
-                    {locale === 'zh' ? '下一步 →' : 'Next →'}
-                  </button>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={`text-[11px] font-bold uppercase tracking-wider ${
+                          activeMissionDone ? 'text-success-ink' : 'text-spark-ink'
+                        }`}
+                      >
+                        {activeMissionDone
+                          ? locale === 'zh'
+                            ? '✓ 太棒了！+15 XP'
+                            : '✓ Nice! +15 XP'
+                          : locale === 'zh'
+                          ? '👉 当前目标'
+                          : '👉 Your Turn'}
+                      </p>
+                      <p className="text-xs font-semibold text-ink leading-snug mt-0.5">
+                        {activeMission.label[locale]}
+                      </p>
+                    </div>
+                  </div>
                 )}
+
+                <SimulatorFrame
+                  title={unit.title[locale]}
+                  locale={locale}
+                  logEntry={logEntry}
+                  fullSandbox={fullSandbox}
+                  onToggleFullSandbox={() => setFullSandbox((v) => !v)}
+                  onReset={handleResetDemo}
+                >
+                  <SimulatorComponent
+                    locale={locale}
+                    completedMissions={completedMissions}
+                    activeMissionId={spotlightMissionId}
+                    activeStepIndex={stepIndex}
+                    showAllControls={fullSandbox}
+                    onMissionComplete={handleMissionComplete}
+                    onStateSummaryChange={setSandboxSummary}
+                    onLogChange={setLogEntry}
+                    resetSignal={resetSignal}
+                  />
+                </SimulatorFrame>
               </div>
-            )}
-
-            <SimulatorFrame
-              title={unit.title[locale]}
-              locale={locale}
-              logEntry={logEntry}
-              onReset={handleResetDemo}
-            >
-              <SimulatorComponent
-                locale={locale}
-                completedMissions={completedMissions}
-                activeMissionId={spotlightMissionId}
-                onMissionComplete={handleMissionComplete}
-                onStateSummaryChange={setSandboxSummary}
-                onLogChange={setLogEntry}
-                resetSignal={resetSignal}
-              />
-            </SimulatorFrame>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              {prev ? (
-                <Link
-                  href={`/learn/${prev.moduleSlug}/${prev.slug}`}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border/80 bg-surface px-4 py-2 text-xs sm:text-sm font-semibold text-ink hover:bg-subtle"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>{prev.code}</span>
-                </Link>
-              ) : (
-                <span />
-              )}
-              {next && (
-                <Link
-                  href={`/learn/${next.moduleSlug}/${next.slug}`}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border/80 bg-surface px-4 py-2 text-xs sm:text-sm font-semibold text-ink hover:bg-subtle"
-                >
-                  <span>
-                    {locale === 'zh' ? '下一课' : 'Next'} ({next.code})
-                  </span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              )}
             </div>
           </div>
-        </div>
+        )}
       </div>
 
+      {/* Sticky Bottom Action Bar (Steps 1-3) */}
+      {!isQuizStage && (
+        <div className="sticky bottom-0 z-30 border-t border-border/80 bg-surface/95 backdrop-blur-md px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+            <button
+              type="button"
+              disabled={stepIndex === 0}
+              onClick={() => goToStage(Math.max(0, stepIndex - 1))}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border/80 bg-canvas px-4 py-2 text-xs sm:text-sm font-semibold text-ink hover:bg-subtle disabled:opacity-40 cursor-pointer disabled:cursor-default shrink-0"
+            >
+              <ChevronLeft className="h-4 w-4" />
+              <span>{locale === 'zh' ? '上一步' : 'Back'}</span>
+            </button>
+
+            <p className="hidden sm:block text-xs font-medium text-center truncate px-2">
+              {activeMissionDone ? (
+                <span className="text-success-ink font-semibold">
+                  {locale === 'zh' ? '✓ 本步已完成，可以继续！' : '✓ Step ready!'}
+                </span>
+              ) : (
+                <span className="text-ink-secondary">
+                  {locale === 'zh'
+                    ? '在沙盒完成上方高亮操作即可继续'
+                    : 'Complete the highlighted action above'}
+                </span>
+              )}
+            </p>
+
+            <button
+              type="button"
+              onClick={goToNextStep}
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-2 text-xs sm:text-sm font-semibold transition-all cursor-pointer shrink-0 ${
+                activeMissionDone
+                  ? 'bg-accent text-white shadow-sm hover:bg-accent-hover'
+                  : 'border border-accent/35 bg-accent/10 text-accent hover:bg-accent/20'
+              }`}
+            >
+              <span>
+                {stepIndex < unit.steps.length - 1
+                  ? locale === 'zh'
+                    ? '下一步 →'
+                    : 'Next Step →'
+                  : locale === 'zh'
+                  ? '开始快测 →'
+                  : 'Start Quick Check →'}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Friendly AI Bot Tutor Drawer */}
       {tutorOpen && (
         <div
           role="dialog"

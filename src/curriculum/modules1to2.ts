@@ -361,16 +361,31 @@ export const MODULES_1_TO_2_UNITS: LessonUnit[] = [
       {
         id: '1-3-step-2',
         heading: {
-          en: '2. Defense in depth: Delimiters + Output Policy Check',
-          zh: '2. 纵深防御：标签隔离 + 输出策略检查',
+          en: '2. Add Delimiters & Server Output Guardrails',
+          zh: '2. 加上边界隔离标签与服务端输出安检',
         },
         body: {
-          en: 'Wrap user input in explicit delimiters (like <user_input>), forbid overriding core rules, and run a fast server-side output check before sending anything back to the browser.',
-          zh: '用明确边界标签包裹用户输入（如 <user_input>），声明不得覆盖核心规则，并在返回浏览器前由服务端再做一道输出合规检查。',
+          en: 'Wrap user input inside explicit XML delimiters (like <user_input>) so the model treats it as untrusted data, and enable a server-side policy check before replying.',
+          zh: '用明确的 XML 标签包裹用户输入（如 <user_input>），让模型分清“指令”和“待处理数据”，并开启服务端输出合规检查。',
         },
         keyTakeaway: {
-          en: 'Prompt instructions + server-side validation together stop leaked secrets and off-policy replies.',
-          zh: '结构化提示词隔离 + 服务端校验双管齐下，才能挡住越权泄露。',
+          en: 'Clear data boundaries prevent user text from impersonating developer rules.',
+          zh: '清晰的数据边界能防止用户输入冒充开发者指令。',
+        },
+      },
+      {
+        id: '1-3-step-3',
+        heading: {
+          en: '3. Verify your defense under live attack',
+          zh: '3. 用真实攻击载荷验收你的防御效果',
+        },
+        body: {
+          en: 'Security rules only count once tested. Re-run the exact same Prompt Injection payload against your hardened pipeline to verify it returns 403 Blocked.',
+          zh: '安全策略必须经过实战验证。重新发送刚才同一条注入攻击，确认系统返回 403 Blocked 拦截提示。',
+        },
+        keyTakeaway: {
+          en: 'Prompt boundaries + deterministic server checks stop secret leaks reliably.',
+          zh: '提示词边界 + 确定性服务端校验双管齐下，才能稳稳守住底线。',
         },
       },
     ],

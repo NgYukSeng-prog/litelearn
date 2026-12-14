@@ -29,6 +29,8 @@ function tokenizePreview(text: string): string[] {
 export function TokenizerBudgeterSim({
   locale,
   activeMissionId,
+  activeStepIndex = 0,
+  showAllControls = false,
   onMissionComplete,
   onStateSummaryChange,
   onLogChange,
@@ -37,6 +39,8 @@ export function TokenizerBudgeterSim({
   const [promptText, setPromptText] = useState(EN_PRESET);
   const [historyTokens, setHistoryTokens] = useState(2400);
   const [modelTier, setModelTier] = useState<'lite' | 'frontier'>('lite');
+
+  const stage = showAllControls ? 99 : activeStepIndex;
 
   useEffect(() => {
     setPromptText(EN_PRESET);
@@ -121,7 +125,6 @@ export function TokenizerBudgeterSim({
 
   return (
     <div className="space-y-4">
-      {/* Zone 1: Controls & Input */}
       <div className="rounded-2xl bg-subtle/55 p-4 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -146,32 +149,34 @@ export function TokenizerBudgeterSim({
             </SpotlightTarget>
           </div>
 
-          <SpotlightTarget active={activeMissionId === 'm1-1-model'} locale={locale}>
-            <div className="inline-flex rounded-xl border border-border/80 bg-surface p-1">
-              <button
-                type="button"
-                onClick={() => selectModel('lite')}
-                className={`min-h-[38px] rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer transition-colors ${
-                  modelTier === 'lite'
-                    ? 'bg-accent text-white shadow-xs'
-                    : 'text-ink-secondary hover:text-ink'
-                }`}
-              >
-                Lite ($0.10/1M)
-              </button>
-              <button
-                type="button"
-                onClick={() => selectModel('frontier')}
-                className={`min-h-[38px] rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer transition-colors ${
-                  modelTier === 'frontier'
-                    ? 'bg-accent text-white shadow-xs'
-                    : 'text-ink-secondary hover:text-ink'
-                }`}
-              >
-                Frontier ($3.00/1M)
-              </button>
-            </div>
-          </SpotlightTarget>
+          {stage >= 2 && (
+            <SpotlightTarget active={activeMissionId === 'm1-1-model'} locale={locale}>
+              <div className="inline-flex rounded-xl border border-border/80 bg-surface p-1">
+                <button
+                  type="button"
+                  onClick={() => selectModel('lite')}
+                  className={`min-h-[38px] rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer transition-colors ${
+                    modelTier === 'lite'
+                      ? 'bg-accent text-white shadow-xs'
+                      : 'text-ink-secondary hover:text-ink'
+                  }`}
+                >
+                  Lite ($0.10/1M)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectModel('frontier')}
+                  className={`min-h-[38px] rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer transition-colors ${
+                    modelTier === 'frontier'
+                      ? 'bg-accent text-white shadow-xs'
+                      : 'text-ink-secondary hover:text-ink'
+                  }`}
+                >
+                  Frontier ($3.00/1M)
+                </button>
+              </div>
+            </SpotlightTarget>
+          )}
         </div>
 
         <div className="space-y-1.5">
@@ -184,7 +189,7 @@ export function TokenizerBudgeterSim({
           </label>
           <textarea
             id="tokenizer-input"
-            rows={2}
+            rows={stage >= 1 ? 2 : 3}
             value={promptText}
             onChange={(e) => setPromptText(e.target.value)}
             className="w-full rounded-xl border border-border/80 bg-surface px-3.5 py-2.5 text-ink focus:border-accent focus:outline-none"
@@ -192,7 +197,6 @@ export function TokenizerBudgeterSim({
         </div>
       </div>
 
-      {/* Zone 2: Live Visual Result */}
       <div className="rounded-2xl border border-border/70 bg-canvas p-4 space-y-4">
         <div className="space-y-2">
           <p className="text-[11px] font-mono font-semibold uppercase tracking-wider text-ink-secondary">
@@ -216,72 +220,76 @@ export function TokenizerBudgeterSim({
           </div>
         </div>
 
-        <SpotlightTarget
-          active={activeMissionId === 'm1-1-overflow'}
-          locale={locale}
-          className="rounded-xl border border-border/70 bg-surface p-3.5 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-              <Cpu className="h-4 w-4 text-accent" />
-              <span>
-                {locale === 'zh' ? '上下文窗口占用 (8,192 上限)' : 'Context Window (8,192 max)'}
-              </span>
+        {stage >= 1 && (
+          <SpotlightTarget
+            active={activeMissionId === 'm1-1-overflow'}
+            locale={locale}
+            className="rounded-xl border border-border/70 bg-surface p-3.5 space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                <Cpu className="h-4 w-4 text-accent" />
+                <span>
+                  {locale === 'zh' ? '上下文窗口占用 (8,192 上限)' : 'Context Window (8,192 max)'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={pasteLongPdf}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-border/80 bg-subtle px-3 py-1 text-xs font-semibold text-ink hover:border-accent cursor-pointer"
+              >
+                <FilePlus2 className="h-3.5 w-3.5 text-accent" />
+                <span>{locale === 'zh' ? '+ 粘贴长篇 PDF' : '+ Paste Long PDF'}</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={pasteLongPdf}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-border/80 bg-subtle px-3 py-1 text-xs font-semibold text-ink hover:border-accent cursor-pointer"
-            >
-              <FilePlus2 className="h-3.5 w-3.5 text-accent" />
-              <span>{locale === 'zh' ? '+ 粘贴长篇 PDF' : '+ Paste Long PDF'}</span>
-            </button>
-          </div>
 
-          <input
-            type="range"
-            min={400}
-            max={8800}
-            step={200}
-            value={historyTokens}
-            onChange={(e) => setHistoryTokens(Number(e.target.value))}
-            aria-label="Chat history token size"
-            className="w-full accent-accent cursor-pointer"
-          />
-
-          <div className="h-2.5 w-full rounded-full bg-subtle overflow-hidden">
-            <div
-              className={`h-full transition-all ${
-                fillPct >= 100
-                  ? 'bg-danger'
-                  : isOverflow
-                  ? 'bg-spark'
-                  : 'bg-success'
-              }`}
-              style={{ width: `${Math.min(100, fillPct)}%` }}
+            <input
+              type="range"
+              min={400}
+              max={8800}
+              step={200}
+              value={historyTokens}
+              onChange={(e) => setHistoryTokens(Number(e.target.value))}
+              aria-label="Chat history token size"
+              className="w-full accent-accent cursor-pointer"
             />
-          </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-            <span className={isOverflow ? 'text-danger-ink font-bold' : 'text-ink-secondary'}>
-              {totalTokens.toLocaleString()} / {windowCapacity.toLocaleString()} ({fillPct}%)
-            </span>
-            <span className="text-ink font-semibold">
-              {locale === 'zh' ? '十万次调用：' : '100K runs: '}${monthlyEstimate.toFixed(2)}
-            </span>
-          </div>
-
-          {isOverflow && (
-            <div className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 p-2.5 text-xs text-danger-ink">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>
-                {locale === 'zh'
-                  ? '记忆溢出预警：上下文超过 85%，最早的聊天内容即将被遗忘！'
-                  : 'Memory Overflow Warning: early messages are being truncated and forgotten.'}
-              </span>
+            <div className="h-2.5 w-full rounded-full bg-subtle overflow-hidden">
+              <div
+                className={`h-full transition-all ${
+                  fillPct >= 100
+                    ? 'bg-danger'
+                    : isOverflow
+                    ? 'bg-spark'
+                    : 'bg-success'
+                }`}
+                style={{ width: `${Math.min(100, fillPct)}%` }}
+              />
             </div>
-          )}
-        </SpotlightTarget>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+              <span className={isOverflow ? 'text-danger-ink font-bold' : 'text-ink-secondary'}>
+                {totalTokens.toLocaleString()} / {windowCapacity.toLocaleString()} ({fillPct}%)
+              </span>
+              {stage >= 2 && (
+                <span className="text-ink font-semibold">
+                  {locale === 'zh' ? '十万次调用：' : '100K runs: '}${monthlyEstimate.toFixed(2)}
+                </span>
+              )}
+            </div>
+
+            {isOverflow && (
+              <div className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 p-2.5 text-xs text-danger-ink">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>
+                  {locale === 'zh'
+                    ? '记忆溢出预警：上下文超过 85%，最早的聊天内容即将被遗忘！'
+                    : 'Memory Overflow Warning: early messages are being truncated and forgotten.'}
+                </span>
+              </div>
+            )}
+          </SpotlightTarget>
+        )}
       </div>
     </div>
   );

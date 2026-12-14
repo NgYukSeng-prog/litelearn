@@ -8,6 +8,8 @@ import { SpotlightTarget } from '@/components/simulators/SpotlightTarget';
 export function PriceTamperSim({
   locale,
   activeMissionId,
+  activeStepIndex = 0,
+  showAllControls = false,
   onMissionComplete,
   onStateSummaryChange,
   onLogChange,
@@ -20,6 +22,8 @@ export function PriceTamperSim({
     tone: 'danger' | 'emerald' | 'amber';
     detail: string;
   } | null>(null);
+
+  const stage = showAllControls ? 99 : activeStepIndex;
 
   useEffect(() => {
     setClientPrice('99');
@@ -104,8 +108,8 @@ export function PriceTamperSim({
         status: `BREACH ($${numeric})`,
         tone: 'danger',
         message: {
-          en: `Server blindly trusted clientPrice=$${numeric}. Enable Server-Side DB Lookup to fix it!`,
-          zh: `服务器轻信了前端传来的 $${numeric}！快去打开“服务端数据库价格核验”。`,
+          en: `Server blindly trusted clientPrice=$${numeric}. Proceed to Step 2 to fix it!`,
+          zh: `服务器轻信了前端传来的 $${numeric}！点击下一步去后端开启防线。`,
         },
       });
     } else {
@@ -122,8 +126,11 @@ export function PriceTamperSim({
 
   return (
     <div className="space-y-4">
-      {/* Zone 1: Browser DevTools vs Backend Server */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 rounded-2xl bg-subtle/55 p-4">
+      <div
+        className={`grid grid-cols-1 ${
+          stage >= 1 ? 'sm:grid-cols-2' : ''
+        } gap-3.5 rounded-2xl bg-subtle/55 p-4`}
+      >
         <div className="rounded-xl border border-border/80 bg-surface p-4 space-y-3">
           <div className="flex items-center gap-2 text-xs font-mono font-bold text-ink">
             <Wrench className="h-4 w-4 text-spark-ink shrink-0" />
@@ -158,34 +165,35 @@ export function PriceTamperSim({
           </SpotlightTarget>
         </div>
 
-        <div className="rounded-xl border border-border/80 bg-surface p-4 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold text-ink">
-            <Database className="h-4 w-4 text-accent shrink-0" />
-            <span>{locale === 'zh' ? '后端服务器 & 数据库' : 'Backend Server & DB'}</span>
+        {stage >= 1 && (
+          <div className="rounded-xl border border-border/80 bg-surface p-4 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-mono font-bold text-ink">
+              <Database className="h-4 w-4 text-accent shrink-0" />
+              <span>{locale === 'zh' ? '后端服务器 & 数据库' : 'Backend Server & DB'}</span>
+            </div>
+            <div className="rounded-lg border border-border/70 bg-canvas p-2.5 text-xs font-mono">
+              <p className="text-ink-secondary">DB.products[&quot;lifetime&quot;]</p>
+              <p className="font-bold text-success-ink mt-0.5">truePrice = $99.00</p>
+            </div>
+            <SpotlightTarget active={activeMissionId === 'm2-2-enable'} locale={locale}>
+              <label className="flex min-h-[44px] items-center gap-2.5 rounded-xl border border-border/80 bg-canvas px-3 py-2 text-xs font-semibold text-ink cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={serverCheck}
+                  onChange={(e) => setServerCheck(e.target.checked)}
+                  className="h-4 w-4 accent-success cursor-pointer"
+                />
+                <span>
+                  {locale === 'zh'
+                    ? '开启服务端数据库价格核验'
+                    : 'Enable Server-Side DB Price Lookup'}
+                </span>
+              </label>
+            </SpotlightTarget>
           </div>
-          <div className="rounded-lg border border-border/70 bg-canvas p-2.5 text-xs font-mono">
-            <p className="text-ink-secondary">DB.products[&quot;lifetime&quot;]</p>
-            <p className="font-bold text-success-ink mt-0.5">truePrice = $99.00</p>
-          </div>
-          <SpotlightTarget active={activeMissionId === 'm2-2-enable'} locale={locale}>
-            <label className="flex min-h-[44px] items-center gap-2.5 rounded-xl border border-border/80 bg-canvas px-3 py-2 text-xs font-semibold text-ink cursor-pointer">
-              <input
-                type="checkbox"
-                checked={serverCheck}
-                onChange={(e) => setServerCheck(e.target.checked)}
-                className="h-4 w-4 accent-success cursor-pointer"
-              />
-              <span>
-                {locale === 'zh'
-                  ? '开启服务端数据库价格核验'
-                  : 'Enable Server-Side DB Price Lookup'}
-              </span>
-            </label>
-          </SpotlightTarget>
-        </div>
+        )}
       </div>
 
-      {/* Zone 2: Live Result */}
       {result && (
         <div
           className={`rounded-2xl border p-4 space-y-1 ${
