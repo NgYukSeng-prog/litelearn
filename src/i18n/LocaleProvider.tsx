@@ -16,6 +16,7 @@ import {
   type LocalizedText,
   pickText,
 } from './types';
+import { useAuthState } from '@/components/providers/AuthStateContext';
 
 interface LocaleContextValue {
   locale: Locale;
@@ -26,33 +27,55 @@ interface LocaleContextValue {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
+function syncLocaleToServer(next: Locale) {
+  if (typeof window === 'undefined') return;
+  fetch('/api/preferences', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ preferredLocale: next }),
+  }).catch(() => {
+    // Ignore transient network errors
+  });
+}
+
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
   // Always start at DEFAULT_LOCALE ('en') for SSR & first-time visitors
   const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
+  const { status, user, isStaticPreview } = useAuthState();
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
       if (isLocale(saved) && saved !== DEFAULT_LOCALE) {
         setLocaleState(saved);
+        return;
       }
     } catch {
-      // Ignore storage access errors (e.g. private browsing restrictions)
+      // Ignore storage access errors
     }
-  }, []);
+    if (status === 'authenticated' && user?.preferredLocale && isLocale(user.preferredLocale)) {
+      setLocaleState(user.preferredLocale);
+    }
+  }, [status, user?.preferredLocale]);
 
   useEffect(() => {
     document.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
   }, [locale]);
 
-  const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
-    try {
-      window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
-    } catch {
-      // Ignore storage write errors
-    }
-  }, []);
+  const setLocale = useCallback(
+    (next: Locale) => {
+      setLocaleState(next);
+      try {
+        window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage write errors
+      }
+      if (status === 'authenticated' && !isStaticPreview) {
+        syncLocaleToServer(next);
+      }
+    },
+    [status, isStaticPreview]
+  );
 
   const toggleLocale = useCallback(() => {
     setLocaleState((prev) => {
@@ -62,9 +85,12 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore storage write errors
       }
+      if (status === 'authenticated' && !isStaticPreview) {
+        syncLocaleToServer(next);
+      }
       return next;
     });
-  }, []);
+  }, [status, isStaticPreview]);
 
   const t = useCallback(
     (text: LocalizedText) => pickText(text, locale),

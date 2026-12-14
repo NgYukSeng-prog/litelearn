@@ -91,7 +91,7 @@ export default function AboutPage() {
 
         <div className="pt-2">
           <Link
-            href="/#tech-map"
+            href="/learn"
             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover transition-colors"
           >
             <span>{t(UI_COPY.hero.ctaPrimary)}</span>

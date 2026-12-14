@@ -74,7 +74,7 @@ export function PricingSection({ id = 'pricing' }: { id?: string }) {
 
                 <div className="mt-8">
                   <Link
-                    href={tier.id === 'free' ? '/#tech-map' : '/pricing'}
+                    href={tier.id === 'free' ? '/learn' : '/pricing'}
                     className={`flex min-h-[44px] w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                       highlighted
                         ? 'bg-accent text-white hover:bg-accent-hover'

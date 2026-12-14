@@ -41,7 +41,7 @@ export default function HomePage() {
 
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                 <Link
-                  href="/#tech-map"
+                  href="/learn/llms-101/tokenizer-context"
                   className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-accent px-5 py-3 text-sm sm:text-base font-semibold text-white shadow-sm hover:bg-accent-hover transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   {t(UI_COPY.hero.ctaPrimary)}

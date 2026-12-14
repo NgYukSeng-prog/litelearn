@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { ChevronDown, Clock, Lock, Sparkles, Zap } from 'lucide-react';
 import { CURRICULUM_ROADMAP, type RoadmapModule } from '@/curriculum/roadmap';
 import { useLocale } from '@/i18n/LocaleProvider';
@@ -13,9 +14,10 @@ function UnitCardsGrid({ mod }: { mod: RoadmapModule }) {
       {mod.units.map((unit) => {
         const isFree = unit.access === 'free';
         return (
-          <div
+          <Link
             key={unit.code}
-            className="flex flex-col justify-between rounded-xl border border-border bg-canvas p-4 min-w-0"
+            href={`/learn/${unit.moduleSlug}/${unit.slug}`}
+            className="flex flex-col justify-between rounded-xl border border-border bg-canvas p-4 min-w-0 hover:border-accent/50 transition-colors"
           >
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -53,7 +55,7 @@ function UnitCardsGrid({ mod }: { mod: RoadmapModule }) {
                 {t(UI_COPY.map.xpLabel)}
               </span>
             </div>
-          </div>
+          </Link>
         );
       })}
     </div>
