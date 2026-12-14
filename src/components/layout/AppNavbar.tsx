@@ -16,6 +16,7 @@ export function AppNavbar() {
   const { status, user, isStaticPreview, logout } = useAuthState();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isLessonWorkspace = /^\/learn\/[^/]+\/[^/]+\/?$/.test(pathname ?? '');
 
   useEffect(() => {
     setMobileOpen(false);
@@ -29,6 +30,8 @@ export function AppNavbar() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileOpen]);
+
+  if (isLessonWorkspace) return null;
 
   const navLinks = [
     { href: '/learn', label: t(UI_COPY.nav.learningMap) },

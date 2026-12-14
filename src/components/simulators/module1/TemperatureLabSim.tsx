@@ -3,9 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Flame, Play, ShieldCheck, XCircle } from 'lucide-react';
 import type { SimulatorProps } from '@/curriculum/types';
+import { SpotlightTarget } from '@/components/simulators/SpotlightTarget';
 
 export function TemperatureLabSim({
   locale,
+  activeMissionId,
   onMissionComplete,
   onStateSummaryChange,
   onLogChange,
@@ -47,7 +49,7 @@ export function TemperatureLabSim({
         status: '200 OK · Valid JSON',
         tone: 'emerald',
         message: {
-          en: 'Schema Mode enforced valid JSON structure—zero syntax errors even under load.',
+          en: 'Schema Mode enforced valid JSON structure—zero syntax errors.',
           zh: '结构化 Schema 模式强制约束输出字段，返回 200 OK 合法 JSON。',
         },
       });
@@ -92,66 +94,83 @@ export function TemperatureLabSim({
       status: 'Moderate Variance',
       tone: 'amber',
       message: {
-        en: 'Balanced temperature: slightly varied wording. Try 1.3+ to break it or 0.1 to lock it.',
-        zh: '当前处于中等随机度：试着拉到 1.3+ 看它出错，或降到 0.1 观察稳定效果。',
+        en: 'Balanced temperature: try 1.2+ to break JSON or 0.2 to stabilize.',
+        zh: '当前处于中等随机度：试着拉到 1.2+ 看它出错，或降到 0.2 观察稳定效果。',
       },
     });
   };
 
+  const sliderNeedsSpotlight =
+    activeMissionId === 'm1-2-high' || activeMissionId === 'm1-2-low';
+
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-border bg-surface p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <label htmlFor="temp-slider" className="text-xs font-bold text-ink flex items-center gap-1.5">
-            <Flame className="h-4 w-4 text-spark-ink" />
-            <span>Temperature: {temperature.toFixed(1)}</span>
-          </label>
-          <span className="font-mono text-xs text-ink-secondary">
-            {temperature <= 0.2
-              ? locale === 'zh'
-                ? '严谨确定'
-                : 'Deterministic'
-              : temperature >= 1.2
-              ? locale === 'zh'
-                ? '高危放飞'
-                : 'Chaotic / Creative'
-              : locale === 'zh'
-              ? '平衡模式'
-              : 'Balanced'}
-          </span>
-        </div>
-
-        <input
-          id="temp-slider"
-          type="range"
-          min={0}
-          max={1.5}
-          step={0.1}
-          value={temperature}
-          onChange={(e) => setTemperature(Number(e.target.value))}
-          className="w-full accent-accent cursor-pointer"
-        />
-
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <label className="inline-flex min-h-[44px] items-center gap-2.5 text-xs sm:text-sm font-medium text-ink cursor-pointer">
-            <input
-              type="checkbox"
-              checked={schemaMode}
-              onChange={(e) => setSchemaMode(e.target.checked)}
-              className="h-4 w-4 accent-accent rounded cursor-pointer"
-            />
-            <ShieldCheck className="h-4 w-4 text-success-ink" />
-            <span>
-              {locale === 'zh'
-                ? '强制 JSON Schema 模式 (Output.object)'
-                : 'Enforce JSON Schema (Output.object)'}
+      {/* Zone 1: Controls */}
+      <div className="rounded-2xl bg-subtle/55 p-4 space-y-3.5">
+        <SpotlightTarget
+          active={sliderNeedsSpotlight}
+          locale={locale}
+          badge={
+            activeMissionId === 'm1-2-high'
+              ? { en: 'Slide ≥ 1.2 + Run', zh: '拉到 ≥ 1.2 并运行' }
+              : { en: 'Slide ≤ 0.2 + Run', zh: '降到 ≤ 0.2 并运行' }
+          }
+          className="rounded-xl bg-surface p-3 space-y-2 border border-border/70"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="temp-slider" className="text-xs font-bold text-ink flex items-center gap-1.5">
+              <Flame className="h-4 w-4 text-spark-ink" />
+              <span>Temperature: {temperature.toFixed(1)}</span>
+            </label>
+            <span className="font-mono text-xs text-ink-secondary">
+              {temperature <= 0.2
+                ? locale === 'zh'
+                  ? '严谨确定'
+                  : 'Deterministic'
+                : temperature >= 1.2
+                ? locale === 'zh'
+                  ? '高危放飞'
+                  : 'Chaotic'
+                : locale === 'zh'
+                ? '平衡模式'
+                : 'Balanced'}
             </span>
-          </label>
+          </div>
+
+          <input
+            id="temp-slider"
+            type="range"
+            min={0}
+            max={1.5}
+            step={0.1}
+            value={temperature}
+            onChange={(e) => setTemperature(Number(e.target.value))}
+            className="w-full accent-accent cursor-pointer"
+          />
+        </SpotlightTarget>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <SpotlightTarget active={activeMissionId === 'm1-2-schema'} locale={locale}>
+            <label className="inline-flex min-h-[44px] items-center gap-2.5 rounded-xl border border-border/80 bg-surface px-3 py-2 text-xs sm:text-sm font-medium text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={schemaMode}
+                onChange={(e) => setSchemaMode(e.target.checked)}
+                className="h-4 w-4 accent-accent rounded cursor-pointer"
+              />
+              <ShieldCheck className="h-4 w-4 text-success-ink" />
+              <span>
+                {locale === 'zh'
+                  ? '强制 JSON Schema 模式'
+                  : 'Enforce JSON Schema'}
+              </span>
+            </label>
+          </SpotlightTarget>
 
           <button
             type="button"
             onClick={runModel}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover cursor-pointer"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accent-hover cursor-pointer shadow-xs"
           >
             <Play className="h-4 w-4" />
             <span>{locale === 'zh' ? '运行模型' : 'Run Model'}</span>
@@ -159,10 +178,11 @@ export function TemperatureLabSim({
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-subtle/60 p-4 space-y-2">
+      {/* Zone 2: Live Output */}
+      <div className="rounded-2xl border border-border/70 bg-canvas p-4 space-y-2.5">
         <div className="flex items-center justify-between text-xs font-mono">
           <span className="text-ink-secondary">
-            {locale === 'zh' ? '模型原始响应' : 'Raw Model Output'}
+            {locale === 'zh' ? '模型原始输出' : 'Raw Model Output'}
           </span>
           {statusKind === 'ok' && (
             <span className="inline-flex items-center gap-1 text-success-ink font-semibold">
@@ -176,11 +196,11 @@ export function TemperatureLabSim({
           )}
         </div>
 
-        <pre className="rounded-xl border border-border bg-canvas p-3 text-xs font-mono text-ink overflow-x-auto leading-relaxed">
+        <pre className="rounded-xl border border-border/70 bg-surface p-3.5 text-xs font-mono text-ink overflow-x-auto leading-relaxed">
           {lastOutput ??
             (locale === 'zh'
-              ? '// 拖动上方 Temperature 滑块并点击“运行模型”'
-              : '// Adjust Temperature above and click "Run Model"')}
+              ? '// 调节上方滑块后点击“运行模型”'
+              : '// Adjust controls above and click "Run Model"')}
         </pre>
       </div>
     </div>

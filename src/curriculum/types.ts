@@ -62,6 +62,7 @@ export interface SimulatorLogEntry {
 export interface SimulatorProps {
   locale: Locale;
   completedMissions: string[];
+  activeMissionId?: string | null;
   onMissionComplete: (missionId: string) => void;
   onStateSummaryChange: (summary: string) => void;
   onLogChange?: (entry: SimulatorLogEntry) => void;

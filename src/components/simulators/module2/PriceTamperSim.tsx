@@ -3,9 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import { CreditCard, Database, ShieldAlert, ShieldCheck, Wrench } from 'lucide-react';
 import type { SimulatorProps } from '@/curriculum/types';
+import { SpotlightTarget } from '@/components/simulators/SpotlightTarget';
 
 export function PriceTamperSim({
   locale,
+  activeMissionId,
   onMissionComplete,
   onStateSummaryChange,
   onLogChange,
@@ -63,7 +65,7 @@ export function PriceTamperSim({
           status: '400 Rejected',
           tone: 'emerald',
           message: {
-            en: 'Server DB Price Lookup caught the $1 tampering attempt and returned 400 Bad Request.',
+            en: 'Server DB Price Lookup caught the $1 tampering attempt and returned 400.',
             zh: '服务端查库核价成功抓出 $1 篡改请求，并返回 400 拦截提示。',
           },
         });
@@ -112,7 +114,7 @@ export function PriceTamperSim({
         tone: 'amber',
         detail:
           locale === 'zh'
-            ? '虽然这次付了 $99，但后端其实完全没查库。试着在左侧改成 1！'
+            ? '虽然这次付了 $99，但后端其实完全没查库。试着把价格改成 1！'
             : 'Charged $99—but only because you didn’t tamper with DevTools yet. Try changing 99 to 1!',
       });
     }
@@ -120,14 +122,19 @@ export function PriceTamperSim({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {/* Browser DevTools Panel */}
-        <div className="rounded-xl border border-border bg-surface p-4 space-y-3">
+      {/* Zone 1: Browser DevTools vs Backend Server */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 rounded-2xl bg-subtle/55 p-4">
+        <div className="rounded-xl border border-border/80 bg-surface p-4 space-y-3">
           <div className="flex items-center gap-2 text-xs font-mono font-bold text-ink">
             <Wrench className="h-4 w-4 text-spark-ink shrink-0" />
             <span>{locale === 'zh' ? '浏览器 DevTools (可篡改)' : 'Browser DevTools (Editable)'}</span>
           </div>
-          <div className="space-y-1.5">
+          <SpotlightTarget
+            active={activeMissionId === 'm2-2-hack'}
+            locale={locale}
+            badge={{ en: 'Set to 1 & Pay', zh: '改成 1 并支付' }}
+            className="space-y-1.5"
+          >
             <label htmlFor="devtools-price" className="block text-xs text-ink-secondary">
               {locale === 'zh' ? '前端发送的 price (USD):' : 'clientPrice payload (USD):'}
             </label>
@@ -136,48 +143,52 @@ export function PriceTamperSim({
               type="number"
               value={clientPrice}
               onChange={(e) => setClientPrice(e.target.value)}
-              className="min-h-[44px] w-full rounded-xl border border-border bg-canvas px-3 py-2 font-mono font-bold text-ink focus:border-accent focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-border/80 bg-canvas px-3 py-2 font-mono font-bold text-ink focus:border-accent focus:outline-none"
             />
-          </div>
-          <button
-            type="button"
-            onClick={handlePay}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover cursor-pointer"
-          >
-            <CreditCard className="h-4 w-4" />
-            <span>{locale === 'zh' ? '立即支付' : 'Pay Now'}</span>
-          </button>
+          </SpotlightTarget>
+          <SpotlightTarget active={activeMissionId === 'm2-2-reject'} locale={locale}>
+            <button
+              type="button"
+              onClick={handlePay}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover cursor-pointer"
+            >
+              <CreditCard className="h-4 w-4" />
+              <span>{locale === 'zh' ? '立即支付' : 'Pay Now'}</span>
+            </button>
+          </SpotlightTarget>
         </div>
 
-        {/* Backend Server Panel */}
-        <div className="rounded-xl border border-border bg-subtle/60 p-4 space-y-3">
+        <div className="rounded-xl border border-border/80 bg-surface p-4 space-y-3">
           <div className="flex items-center gap-2 text-xs font-mono font-bold text-ink">
             <Database className="h-4 w-4 text-accent shrink-0" />
             <span>{locale === 'zh' ? '后端服务器 & 数据库' : 'Backend Server & DB'}</span>
           </div>
-          <div className="rounded-lg border border-border bg-canvas p-2.5 text-xs font-mono">
+          <div className="rounded-lg border border-border/70 bg-canvas p-2.5 text-xs font-mono">
             <p className="text-ink-secondary">DB.products[&quot;lifetime&quot;]</p>
             <p className="font-bold text-success-ink mt-0.5">truePrice = $99.00</p>
           </div>
-          <label className="flex min-h-[44px] items-center gap-2.5 text-xs font-semibold text-ink cursor-pointer">
-            <input
-              type="checkbox"
-              checked={serverCheck}
-              onChange={(e) => setServerCheck(e.target.checked)}
-              className="h-4 w-4 accent-success cursor-pointer"
-            />
-            <span>
-              {locale === 'zh'
-                ? '开启服务端数据库价格核验'
-                : 'Enable Server-Side DB Price Lookup'}
-            </span>
-          </label>
+          <SpotlightTarget active={activeMissionId === 'm2-2-enable'} locale={locale}>
+            <label className="flex min-h-[44px] items-center gap-2.5 rounded-xl border border-border/80 bg-canvas px-3 py-2 text-xs font-semibold text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={serverCheck}
+                onChange={(e) => setServerCheck(e.target.checked)}
+                className="h-4 w-4 accent-success cursor-pointer"
+              />
+              <span>
+                {locale === 'zh'
+                  ? '开启服务端数据库价格核验'
+                  : 'Enable Server-Side DB Price Lookup'}
+              </span>
+            </label>
+          </SpotlightTarget>
         </div>
       </div>
 
+      {/* Zone 2: Live Result */}
       {result && (
         <div
-          className={`rounded-xl border p-3.5 space-y-1 ${
+          className={`rounded-2xl border p-4 space-y-1 ${
             result.tone === 'danger'
               ? 'border-danger/40 bg-danger/10'
               : result.tone === 'emerald'

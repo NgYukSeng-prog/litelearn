@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --canvas: #FAFAF8;
+  --canvas: #FAF7F2;
   --surface: #FFFFFF;
   --subtle: #F4F5F7;
   --ink: #0F172A;

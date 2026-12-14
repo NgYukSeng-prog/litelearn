@@ -24,7 +24,7 @@ function applyThemeToDocument(theme: ThemeMode) {
   const isDark = theme === 'dark';
   const root = document.documentElement;
   root.classList.toggle('dark', isDark);
-  const bgColor = isDark ? '#0B1120' : '#FAFAF8';
+  const bgColor = isDark ? '#0B1120' : '#FAF7F2';
   root.style.backgroundColor = bgColor;
   root.style.colorScheme = isDark ? 'dark' : 'light';
 

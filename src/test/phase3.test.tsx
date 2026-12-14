@@ -1,11 +1,12 @@
 import React from 'react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { GLOSSARY_TERMS } from '@/curriculum/glossary';
 import { FULL_IMPLEMENTED_UNITS, getLessonUnitBySlugs } from '@/curriculum/units';
 import { SIMULATOR_REGISTRY } from '@/components/simulators/SimulatorRegistry';
 import { UI_COPY } from '@/i18n/dictionary';
 import { TUTOR_DAILY_LIMITS } from '@/lib/entitlements';
+import { withBasePath } from '@/lib/assets';
 import { AppProviders } from '@/components/providers/AppProviders';
 import { LessonWorkspace } from '@/components/lesson/LessonWorkspace';
 
@@ -30,9 +31,23 @@ function collectLocalizedNodes(
   return out;
 }
 
-describe('Phase 3: Curriculum Completeness, Glossary & Modules 1–2 Interactive Labs', () => {
+describe('Phase 3: Curriculum, Guided LessonWorkspace & Logo Integration', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    vi.stubEnv('NEXT_PUBLIC_STATIC_PREVIEW', 'true');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('prefixes assets cleanly with withBasePath for localhost vs GitHub Pages', () => {
+    vi.stubEnv('NEXT_PUBLIC_STATIC_PREVIEW', '');
+    vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '');
+    expect(withBasePath('/litelearn-logo.jpeg')).toBe('/litelearn-logo.jpeg');
+
+    vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '/litelearn');
+    expect(withBasePath('/litelearn-logo.jpeg')).toBe('/litelearn/litelearn-logo.jpeg');
   });
 
   it('has 100% non-empty en/zh strings across GLOSSARY_TERMS and Modules 1–2', () => {
@@ -56,7 +71,6 @@ describe('Phase 3: Curriculum Completeness, Glossary & Modules 1–2 Interactive
         expect((entry.zh as string).trim().length, `${entry.path}.zh`).toBeGreaterThan(0);
       }
 
-      // Every [[termId]] marker in step bodies must exist in GLOSSARY_TERMS
       for (const step of unit.steps) {
         for (const text of [step.body.en, step.body.zh]) {
           const matches = text.matchAll(/\[\[([a-z0-9-]+)(?:\|[^\]]+)?\]\]/gi);
@@ -78,7 +92,7 @@ describe('Phase 3: Curriculum Completeness, Glossary & Modules 1–2 Interactive
     expect(proTier.features.some((f) => f.en.includes(`${TUTOR_DAILY_LIMITS.pro}`))).toBe(true);
   });
 
-  it('auto-checks missions and gates unit completion on quiz + missions in Unit 1.2', () => {
+  it('guides step-by-step with spotlight, auto-checks missions, and gates Quiz completion in Unit 1.2', () => {
     const unit12 = getLessonUnitBySlugs('llms-101', 'temperature-hallucinations')!;
     render(
       <AppProviders>
@@ -86,27 +100,36 @@ describe('Phase 3: Curriculum Completeness, Glossary & Modules 1–2 Interactive
       </AppProviders>
     );
 
-    // Step 1 glossary button toggles inline definition card
+    // Step 1 shows glossary + active "Your Turn" + spotlight "Try this" badge
     fireEvent.click(screen.getByRole('button', { name: 'Temperature' }));
     expect(screen.getByRole('note')).toBeInTheDocument();
+    expect(screen.getByText(/Slide ≥ 1\.2 \+ Run/i)).toBeInTheDocument();
 
-    // Complete Mission 1: High temp >= 1.2 -> Run
+    // Quiz is hidden until user advances to Quiz
+    expect(screen.queryByText(/Quick Check/i)).not.toBeInTheDocument();
+
+    // Complete Mission 1 (Temp >= 1.2 -> Run)
     const slider = screen.getByLabelText(/Temperature:/i);
     fireEvent.change(slider, { target: { value: '1.4' } });
     fireEvent.click(screen.getByRole('button', { name: /Run Model/i }));
-    expect(screen.getByText('1 / 3')).toBeInTheDocument();
+    expect(screen.getByText(/1 \/ 3 completed/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/✓ Nice! \+15 XP/i).length).toBeGreaterThan(0);
 
-    // Complete Mission 2: Low temp <= 0.2 -> Run
+    // Advance to Step 2 and complete Mission 2 (Temp <= 0.2 -> Run)
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Step 2/i }));
     fireEvent.change(slider, { target: { value: '0.1' } });
     fireEvent.click(screen.getByRole('button', { name: /Run Model/i }));
-    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+    expect(screen.getByText(/2 \/ 3 completed/i)).toBeInTheDocument();
 
-    // Complete Mission 3: Enable Schema Mode -> Run
+    // Advance to Step 3 and complete Mission 3 (Schema Mode -> Run)
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Step 3/i }));
     fireEvent.click(screen.getByLabelText(/Enforce JSON Schema/i));
     fireEvent.click(screen.getByRole('button', { name: /Run Model/i }));
-    expect(screen.getByText('3 / 3')).toBeInTheDocument();
+    expect(screen.getByText(/3 \/ 3 completed/i)).toBeInTheDocument();
 
-    // Answer both Micro-Quiz questions -> marks Unit Complete
+    // Open Quick Check Quiz and pass both questions
+    fireEvent.click(screen.getByRole('button', { name: /Start Quick Quiz/i }));
+    expect(screen.getByText(/Quick Check/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /0\.0 – 0\.2/i }));
     fireEvent.click(screen.getByRole('button', { name: /No—if the model lacks facts/i }));
     expect(screen.getByText('Unit Complete')).toBeInTheDocument();
@@ -123,13 +146,14 @@ describe('Phase 3: Curriculum Completeness, Glossary & Modules 1–2 Interactive
     const priceInput = screen.getByLabelText(/clientPrice payload/i);
     fireEvent.change(priceInput, { target: { value: '1' } });
     fireEvent.click(screen.getByRole('button', { name: /Pay Now/i }));
-    expect(screen.getByText('1 / 3')).toBeInTheDocument();
+    expect(screen.getByText(/1 \/ 3 completed/i)).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Step 2/i }));
     fireEvent.click(screen.getByLabelText(/Enable Server-Side DB Price Lookup/i));
-    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+    expect(screen.getByText(/2 \/ 3 completed/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Pay Now/i }));
-    expect(screen.getByText('3 / 3')).toBeInTheDocument();
+    expect(screen.getByText(/3 \/ 3 completed/i)).toBeInTheDocument();
     expect(screen.getAllByText(/400 Price Tampering Rejected/i).length).toBeGreaterThan(0);
   });
 

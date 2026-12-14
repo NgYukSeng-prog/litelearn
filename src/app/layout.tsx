@@ -4,6 +4,7 @@ import './globals.css';
 import { AppProviders } from '@/components/providers/AppProviders';
 import { AppNavbar } from '@/components/layout/AppNavbar';
 import { AppFooter } from '@/components/layout/AppFooter';
+import { withBasePath } from '@/lib/assets';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -24,17 +25,23 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
+const logoIconUrl = withBasePath('/litelearn-logo.jpeg');
+
 export const metadata: Metadata = {
   title: 'LiteLearn by LiteWork Group — Interactive AI, Servers & MCP Academy',
   description:
     'See how AI, Servers & MCP actually work—by playing with them. Bilingual (EN / 中文) hands-on interactive micro-labs for builders, PMs, and beginners.',
+  icons: {
+    icon: logoIconUrl,
+    apple: logoIconUrl,
+  },
 };
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#FAFAF8',
+  themeColor: '#FAF7F2',
 };
 
 const themeInitScript = `
@@ -48,10 +55,10 @@ const themeInitScript = `
       root.style.backgroundColor = '#0B1120';
     } else {
       root.classList.remove('dark');
-      root.style.backgroundColor = '#FAFAF8';
+      root.style.backgroundColor = '#FAF7F2';
     }
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#0B1120' : '#FAFAF8');
+    if (meta) meta.setAttribute('content', dark ? '#0B1120' : '#FAF7F2');
   } catch (e) {}
 })();
 `;

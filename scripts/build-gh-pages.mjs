@@ -31,6 +31,7 @@ try {
       ...process.env,
       GITHUB_PAGES: 'true',
       NEXT_PUBLIC_STATIC_PREVIEW: 'true',
+      NEXT_PUBLIC_BASE_PATH: '/litelearn',
     },
   });
 
