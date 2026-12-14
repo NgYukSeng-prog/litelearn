@@ -1,26 +1,95 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --canvas: #FAFAF8;
+  --surface: #FFFFFF;
+  --subtle: #F4F5F7;
+  --ink: #0F172A;
+  --ink-secondary: #475569;
+  --border: #E2E8F0;
+  --accent: #4F46E5;
+  --accent-hover: #4338CA;
+  --spark: #F59E0B;
+  --spark-ink: #B45309;
+  --success: #10B981;
+  --success-ink: #047857;
+  --danger: #EF4444;
+  --danger-ink: #B91C1C;
+}
+
+html.dark {
+  --canvas: #0B1120;
+  --surface: #111827;
+  --subtle: #1E293B;
+  --ink: #F8FAFC;
+  --ink-secondary: #94A3B8;
+  --border: #1F2937;
+  --accent: #6366F1;
+  --accent-hover: #818CF8;
+  --spark: #FBBF24;
+  --spark-ink: #FBBF24;
+  --success: #34D399;
+  --success-ink: #34D399;
+  --danger: #F87171;
+  --danger-ink: #F87171;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-spark: var(--spark);
+  --color-spark-ink: var(--spark-ink);
+  --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+
+  --font-sans: var(--font-jakarta), var(--font-noto-sc), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  background-color: var(--canvas);
+  color: var(--ink);
+  overflow-x: clip;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Mobile iOS Safari focus-zoom guardrail */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Subtle studio grid backdrop */
+.studio-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
