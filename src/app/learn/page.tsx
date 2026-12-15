@@ -16,8 +16,9 @@ import {
 import { CURRICULUM_ROADMAP, type RoadmapUnit } from '@/curriculum/roadmap';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { useProgress } from '@/lib/progress/useProgress';
-import { canAccessUnit } from '@/lib/entitlements';
+import { canAccessUnit, getUnitAccessBlockReason } from '@/lib/entitlements';
 import { UpgradeModal } from '@/components/lesson/UpgradeModal';
+import { LoginRequiredModal } from '@/components/lesson/LoginRequiredModal';
 
 type FilterMode = 'all' | 'free' | 'in_progress' | 'completed';
 
@@ -26,6 +27,7 @@ export default function LearnDashboardPage() {
   const {
     snapshot,
     effectiveTier,
+    isAuthenticated,
     planLabel,
     completedUnitCodes,
     totalXp,
@@ -39,10 +41,12 @@ export default function LearnDashboardPage() {
   const [filter, setFilter] = useState<FilterMode>('all');
   const [lockedPreviewUnit, setLockedPreviewUnit] =
     useState<RoadmapUnit | null>(null);
+  const [loginGateUnit, setLoginGateUnit] =
+    useState<RoadmapUnit | null>(null);
 
   const filterOptions: Array<{ id: FilterMode; label: { en: string; zh: string } }> = [
     { id: 'all', label: { en: 'All Levels', zh: '全部关卡' } },
-    { id: 'free', label: { en: 'Free Previews', zh: '免费试学' } },
+    { id: 'free', label: { en: 'Starter Labs (1.1–4.1)', zh: '入门免费 (1.1–4.1)' } },
     { id: 'in_progress', label: { en: 'In Progress', zh: '进行中' } },
     { id: 'completed', label: { en: 'Completed', zh: '已完成' } },
   ];
@@ -56,7 +60,7 @@ export default function LearnDashboardPage() {
           !isDone &&
           Boolean(rec && (rec.completedMissions.length > 0 || rec.completedSteps.length > 0));
 
-        if (filter === 'free') return u.access === 'free';
+        if (filter === 'free') return u.access === 'free' || u.access === 'account';
         if (filter === 'completed') return isDone;
         if (filter === 'in_progress') return isStarted;
         return true;
@@ -104,8 +108,8 @@ export default function LearnDashboardPage() {
             </h1>
             <p className="text-sm text-ink-secondary max-w-2xl">
               {locale === 'zh'
-                ? '从大模型分词、服务器防改价到 MCP 工具调用——包含 7 个免登录免费试学实验。'
-                : 'Master LLMs, Servers, RAG, Security & MCP through 18 live sandboxes—starting with 7 Free Previews.'}
+                ? '第 1.1 单元免登录直接体验；免费登录后即刻解锁 7 个入门实验（涵盖大模型、服务器、SQL 与 MCP）。'
+                : 'Unit 1.1 Free Trial · Sign in free to unlock 7 starter labs across LLMs, Servers, SQL & MCP.'}
             </p>
           </div>
 
@@ -240,7 +244,12 @@ export default function LearnDashboardPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {mod.units.map((unit) => {
-                  const unlocked = canAccessUnit(unit.code, effectiveTier);
+                  const blockReason = getUnitAccessBlockReason(
+                    unit.code,
+                    effectiveTier,
+                    isAuthenticated
+                  );
+                  const unlocked = blockReason === null;
                   const record = snapshot.units[unit.code];
                   const isDone = Boolean(record?.quizPassed);
                   const cardContent = (
@@ -258,7 +267,12 @@ export default function LearnDashboardPage() {
                           ) : unit.access === 'free' ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-spark/15 px-2.5 py-0.5 text-[11px] font-semibold text-spark-ink">
                               <Sparkles className="h-3 w-3" />
-                              {locale === 'zh' ? '免费试学' : 'Free Preview'}
+                              {locale === 'zh' ? '免登录试学' : 'Free Trial'}
+                            </span>
+                          ) : unit.access === 'account' && !unlocked ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-accent/12 px-2.5 py-0.5 text-[11px] font-semibold text-accent border border-accent/25">
+                              <Lock className="h-3 w-3" />
+                              {locale === 'zh' ? '免费登录解锁' : 'Sign In Free'}
                             </span>
                           ) : unlocked ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
@@ -290,6 +304,10 @@ export default function LearnDashboardPage() {
                               ? locale === 'zh'
                                 ? '进入实验'
                                 : 'Open Lab'
+                              : blockReason === 'login_required'
+                              ? locale === 'zh'
+                                ? '登录后开始'
+                                : 'Sign In'
                               : locale === 'zh'
                               ? '预览详情'
                               : 'Preview'}
@@ -316,7 +334,7 @@ export default function LearnDashboardPage() {
                     <button
                       key={unit.code}
                       type="button"
-                      onClick={() => setLockedPreviewUnit(unit)}
+                      onClick={() => { if (blockReason === 'login_required') { setLoginGateUnit(unit); } else { setLockedPreviewUnit(unit); } }}
                       className="block w-full text-left rounded-xl cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                       {cardContent}
@@ -328,6 +346,8 @@ export default function LearnDashboardPage() {
           ))}
         </div>
       )}
+
+      <LoginRequiredModal target={loginGateUnit} locale={locale} onClose={() => setLoginGateUnit(null)} />
 
       <UpgradeModal
         unit={lockedPreviewUnit}

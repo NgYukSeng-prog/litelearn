@@ -93,3 +93,68 @@ body {
     linear-gradient(to bottom, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px);
   background-size: 32px 32px;
 }
+/* Selectable Profile Picture Animations */
+@keyframes litelearn-avatar-pulse-kf {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent), 0 0 0 3px color-mix(in srgb, var(--success) 25%, transparent);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 0%, transparent), 0 0 14px 2px color-mix(in srgb, var(--success) 45%, transparent);
+    transform: scale(1.04);
+  }
+}
+
+@keyframes litelearn-avatar-orbit-kf {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes litelearn-avatar-float-kf {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes litelearn-avatar-bot-kf {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.1) rotate(-6deg); }
+}
+
+.litelearn-avatar-pulse {
+  animation: litelearn-avatar-pulse-kf 2.4s ease-in-out infinite;
+}
+
+.litelearn-avatar-orbit {
+  animation: litelearn-avatar-orbit-kf 4.2s linear infinite;
+}
+
+.litelearn-avatar-float {
+  animation: litelearn-avatar-float-kf 2.6s ease-in-out infinite;
+}
+
+.litelearn-avatar-shimmer {
+  background: conic-gradient(from 0deg, #4F46E5, #10B981, #F59E0B, #4F46E5);
+  animation: litelearn-avatar-orbit-kf 3.2s linear infinite;
+}
+
+.litelearn-avatar-bot {
+  animation: litelearn-avatar-bot-kf 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .litelearn-avatar-pulse,
+  .litelearn-avatar-orbit,
+  .litelearn-avatar-float,
+  .litelearn-avatar-shimmer,
+  .litelearn-avatar-bot {
+    animation: none !important;
+  }
+}
+
+html[data-reduced-motion="true"] .litelearn-avatar-pulse,
+html[data-reduced-motion="true"] .litelearn-avatar-orbit,
+html[data-reduced-motion="true"] .litelearn-avatar-float,
+html[data-reduced-motion="true"] .litelearn-avatar-shimmer,
+html[data-reduced-motion="true"] .litelearn-avatar-bot {
+  animation: none !important;
+}

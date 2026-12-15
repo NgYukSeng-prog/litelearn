@@ -44,6 +44,7 @@ export async function ensureSchema(): Promise<boolean> {
       password_hash TEXT,
       provider TEXT NOT NULL DEFAULT 'credentials',
       preferred_locale TEXT NOT NULL DEFAULT 'en',
+      avatar_animation TEXT NOT NULL DEFAULT 'none',
       plan_tier TEXT NOT NULL DEFAULT 'free',
       xp_total INTEGER NOT NULL DEFAULT 0,
       streak_days INTEGER NOT NULL DEFAULT 0,
@@ -110,6 +111,8 @@ export async function ensureSchema(): Promise<boolean> {
       issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `;
+
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_animation TEXT NOT NULL DEFAULT 'none';`;
 
   schemaInitialized = true;
   return true;

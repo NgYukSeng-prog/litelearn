@@ -3,7 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LogIn, LogOut, Menu, Moon, Settings, Sun, User, X, ArrowRight } from 'lucide-react';
+import { LogIn, LogOut, Menu, Moon, Settings, Sun, X, ArrowRight } from 'lucide-react';
+import { AnimatedAvatar } from '@/components/brand/AnimatedAvatar';
+import { useAvatarAnimation } from '@/components/providers/AvatarPrefProvider';
 import { LiteLearnLogo } from '@/components/brand/LiteLearnLogo';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { UI_COPY } from '@/i18n/dictionary';
@@ -14,6 +16,7 @@ export function AppNavbar() {
   const { locale, setLocale, t } = useLocale();
   const { theme, toggleTheme } = useTheme();
   const { status, user, isStaticPreview, logout } = useAuthState();
+  const { avatarAnimation } = useAvatarAnimation();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const isLessonWorkspace = /^\/learn\/[^/]+\/[^/]+\/?$/.test(pathname ?? '');
@@ -147,7 +150,7 @@ export function AppNavbar() {
                 aria-label={locale === 'zh' ? '账户与设置' : 'Account & Settings'}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border bg-subtle hover:border-accent/45 px-3 py-1.5 text-xs font-semibold text-ink max-w-[190px] transition-colors"
               >
-                <User className="h-3.5 w-3.5 text-accent shrink-0" />
+                <AnimatedAvatar name={user.name || user.email} image={user.image} animation={avatarAnimation} size="xs" />
                 <span className="truncate">{user.name || user.email}</span>
                 <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] uppercase text-accent shrink-0">
                   {user.effectiveTier === 'owner_testing' ? 'OWNER' : user.effectiveTier}

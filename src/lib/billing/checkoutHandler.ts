@@ -65,7 +65,7 @@ export async function POST(req: Request) {
         {
           code: 'PAYMENTS_NOT_CONFIGURED',
           error:
-            'Payments opening soon — try all 7 Free Preview labs now or contact group.litework@gmail.com for early access.',
+            'Payments opening soon — try Unit 1.1 Free Trial now (or sign in free for 7 starter labs) or contact group.litework@gmail.com for early access.',
         },
         { status: 503 }
       );
@@ -156,7 +156,7 @@ export async function POST(req: Request) {
     {
       code: 'PAYMENTS_NOT_CONFIGURED',
       error:
-        'Payments opening soon — try all 7 Free Preview labs now or contact group.litework@gmail.com for early access.',
+        'Payments opening soon — try Unit 1.1 Free Trial now (or sign in free for 7 starter labs) or contact group.litework@gmail.com for early access.',
     },
     { status: 503 }
   );

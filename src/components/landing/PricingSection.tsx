@@ -345,8 +345,8 @@ export function PricingSection({ id = 'pricing' }: { id?: string }) {
                   ? '为了把你的解锁权限与证书安全绑定到个人账户，请先免费登录（支持 Google 或邮箱），再前往结账。'
                   : 'Sign in with a free account first so your plan unlock and certificate are securely linked to your profile.'
                 : locale === 'zh'
-                ? '支付功能即将上线 — 现在就可以免费畅玩全部 7 个互动试学实验，或联系 group.litework@gmail.com 申请抢先体验。'
-                : 'Payments opening soon — try all 7 Free Preview labs now or contact group.litework@gmail.com for early access.'}
+                ? '支付功能即将上线 — 现在就可以免费畅玩第 1.1 单元免费互动实验（登录后畅玩 7 个入门实验），或联系 group.litework@gmail.com 申请抢先体验。'
+                : 'Payments opening soon — try Unit 1.1 Free Trial now (or sign in free for 7 starter labs) or contact group.litework@gmail.com for early access.'}
             </p>
 
             <div className="flex flex-col gap-2.5 pt-1">
@@ -367,8 +367,8 @@ export function PricingSection({ id = 'pricing' }: { id?: string }) {
                 >
                   <span>
                     {locale === 'zh'
-                      ? '立即体验 7 个免费实验 →'
-                      : 'Try 7 Free Preview Labs →'}
+                      ? '立即体验免费实验 →'
+                      : 'Try Unit 1.1 Free Trial →'}
                   </span>
                 </Link>
               )}

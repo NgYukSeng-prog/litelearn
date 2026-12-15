@@ -11,6 +11,7 @@ import {
 } from '@/lib/tutor/promptBuilder';
 import { AppProviders } from '@/components/providers/AppProviders';
 import { AiTutorDrawer } from '@/components/lesson/AiTutorDrawer';
+import { AVATAR_ANIMATION_STORAGE_KEY } from '@/lib/avatar/animations';
 import SettingsPage from '@/app/settings/page';
 
 const mocks = vi.hoisted(() => ({
@@ -271,10 +272,18 @@ describe('Phase 5: Bilingual AI Tutor API, Drawer & Settings Portal', () => {
       delete: vi.fn().mockReturnValue({ where: deleteWhereMock }),
     });
 
+    const badAvatar = await accountPatch(
+      new Request('http://localhost/api/account', {
+        method: 'PATCH',
+        body: JSON.stringify({ avatarAnimation: 'spinny' }),
+      })
+    );
+    expect(badAvatar.status).toBe(400);
+
     const okPatch = await accountPatch(
       new Request('http://localhost/api/account', {
         method: 'PATCH',
-        body: JSON.stringify({ name: 'Ben Builder', preferredLocale: 'zh' }),
+        body: JSON.stringify({ name: 'Ben Builder', preferredLocale: 'zh', avatarAnimation: 'orbit' }),
       })
     );
     expect(okPatch.status).toBe(200);
@@ -328,6 +337,21 @@ describe('Phase 5: Bilingual AI Tutor API, Drawer & Settings Portal', () => {
     );
 
     expect(screen.getByText('Settings & Account')).toBeTruthy();
+    // Confirm Google OAuth / Guest Mode badge is removed from Profile header
+    expect(screen.queryByText('Google OAuth')).toBeNull();
+    expect(screen.queryByText('Guest Mode')).toBeNull();
+
+    // Confirm all 6 Profile Picture Animation options render and persist
+    expect(screen.getByText('Classic Static')).toBeTruthy();
+    expect(screen.getByText('Studio Glow')).toBeTruthy();
+    expect(screen.getByText('Golden Spark')).toBeTruthy();
+    expect(screen.getByText('Gentle Levitate')).toBeTruthy();
+    expect(screen.getByText('Prism Ring')).toBeTruthy();
+    expect(screen.getByText('AI Bot Frame')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('radio', { name: /Golden Spark/i }));
+    expect(window.localStorage.getItem(AVATAR_ANIMATION_STORAGE_KEY)).toBe('orbit');
+
     // Switch to Plan & AI Tutor Usage tab
     fireEvent.click(screen.getAllByText('Plan & AI Tutor Usage')[0]);
     expect(screen.getByText(/Daily AI Tutor Quota/)).toBeTruthy();

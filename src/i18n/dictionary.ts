@@ -57,8 +57,8 @@ export const UI_COPY = {
       zh: '浏览技术路线图',
     },
     guestNote: {
-      en: '7 Free Preview labs ready now · No account needed to explore',
-      zh: '7 个核心互动实验现已开放 · 无需登录即可立即体验',
+      en: 'Unit 1.1 Free Trial · Sign in free to unlock 7 starter labs',
+      zh: '第 1.1 单元免登录试学 · 免费登录后解锁 7 个入门实验',
     },
   },
   heroSandbox: {
@@ -98,7 +98,7 @@ export const UI_COPY = {
     },
     {
       value: { en: '18 Demos', zh: '18 个互动实验' },
-      label: { en: '7 Free Interactive Previews', zh: '含 7 个免费互动试学' },
+      label: { en: 'Unit 1.1 Trial + 7 Free Labs', zh: '1.1 免登录 + 7 个免费实验' },
     },
     {
       value: { en: 'EN / 中文', zh: '中英双语' },
@@ -116,17 +116,17 @@ export const UI_COPY = {
       zh: '从第一个 Token 到上线级 MCP 系统，一条清晰的进阶之路。',
     },
     subtitle: {
-      en: 'Click any level node to inspect its 3 interactive labs. Seven foundational units—including MCP Handshake—are open as Free Previews.',
-      zh: '点击任意关卡节点即可预览内部 3 个互动实验。包含“MCP 握手协议”在内的 7 个核心单元免费开放。',
+      en: 'Click any level node to inspect its 3 interactive labs. Try Unit 1.1 immediately—then sign in free to unlock 7 starter labs including MCP Handshake.',
+      zh: '点击任意关卡节点即可预览内部 3 个互动实验。第 1.1 单元无需登录直接试玩，免费登录后解锁含 MCP 握手在内的 7 个入门实验。',
     },
-    freeBadge: { en: 'Free Preview', zh: '免费试学' },
+    freeBadge: { en: 'Free Trial', zh: '免登录试学' },
     paidBadge: { en: 'Pro / Lifetime', zh: 'Pro / 终身版' },
     unitsLabel: { en: 'Units in this level', zh: '本关包含单元' },
     minUnit: { en: 'min', zh: '分钟' },
     xpLabel: { en: 'XP', zh: '经验值' },
     previewHint: {
-      en: 'Interactive Lesson Workspace launches in Guest Mode with auto-checked missions.',
-      zh: '每个单元都配备独立交互沙盒、实时任务自动校验与中英双语解析。',
+      en: 'Unit 1.1 launches instantly without sign-in; sign in free to continue to Units 1.2–4.1.',
+      zh: '第 1.1 单元支持免登录直接体验；免费登录后即可畅玩第 1.2–4.1 单元并保存 XP。',
     },
   },
   highlights: {
@@ -229,8 +229,8 @@ export const UI_COPY = {
   pricing: {
     eyebrow: { en: 'SIMPLE, TRANSPARENT PRICING', zh: '清晰透明的定价方案' },
     title: {
-      en: 'Start free with 7 interactive labs. Upgrade when you want the full stack.',
-      zh: '7 个核心互动实验免费畅玩。需要全套进阶与认证时再随时解锁。',
+      en: 'Try Unit 1.1 instantly. Free account unlocks 7 starter labs.',
+      zh: '第 1.1 单元立即免登录试玩，免费账号解锁 7 个入门互动实验。',
     },
     subtitle: {
       en: 'No surprise auto-renewals on Lifetime. Global card, Apple Pay, and Google Pay ready.',
@@ -244,13 +244,13 @@ export const UI_COPY = {
         price: { en: '$0', zh: '$0' },
         cadence: { en: 'forever', zh: '永久免费' },
         description: {
-          en: 'Play all 7 Free Preview labs—including LLMs, Servers, SQL, and MCP Handshake.',
-          zh: '畅玩全部 7 个免费互动实验，涵盖大模型、服务器、SQL 与 MCP 握手。',
+          en: 'Unit 1.1 Free Trial · 7 Free Units After Sign-In (including MCP Handshake).',
+          zh: '第 1.1 单元免登录试学 · 免费登录后解锁 7 个入门实验（含 MCP 握手）。',
         },
-        cta: { en: 'Start Free Previews', zh: '立即免费开始' },
+        cta: { en: 'Start Unit 1.1 Free', zh: '试学第 1.1 单元' },
         features: [
-          { en: '7 interactive preview labs (1.1–1.3, 2.1–2.2, 3.1, 4.1)', zh: '7 个完整互动试学实验（含 4.1 MCP 握手）' },
-          { en: 'Guest Mode with automatic local progress saving', zh: '支持免登录访客模式与本地进度保存' },
+          { en: 'Unit 1.1 without login + 7 free units after sign-in (1.1–4.1)', zh: '1.1 免登录试学 + 登录后畅玩 7 个入门实验（含 MCP）' },
+          { en: 'Automatic local & cloud progress syncing', zh: '自动保存本地与云端学习进度' },
           { en: 'Full EN / 中文 instant switching & glossary tooltips', zh: '完整中英双语即时切换与术语卡片' },
           { en: '5 AI Tutor questions/day (with free account)', zh: '每日 5 次 AI 导师提问（需免费注册账号）' },
         ],
@@ -329,8 +329,8 @@ export const UI_COPY = {
           zh: '不注册账号可以直接试玩吗？',
         },
         a: {
-          en: 'Yes! All 7 Free Preview labs (1.1–1.3, 2.1–2.2, 3.1, and 4.1 MCP Handshake) work immediately in Guest Mode with local progress saving. Signing up for a free account syncs your progress across devices and unlocks your daily AI Tutor quota.',
-          zh: '可以！包含 1.1–1.3、2.1–2.2、3.1 以及 4.1（MCP 握手）在内的 7 个免费实验支持免登录直接体验，进度自动保存在本地。注册免费账号后可跨设备同步进度并启用每日 AI 导师额度。',
+          en: 'Unit 1.1 works immediately with no login required and saves your progress locally. Signing in with a free Google or email account unlocks all 7 starter labs (1.1–1.3, 2.1–2.2, 3.1, and 4.1 MCP Handshake), syncs XP across devices, and activates your daily AI Tutor quota.',
+          zh: '第 1.1 单元无需登录即可立即试玩并在本地保存进度。免费登录 Google 或邮箱账号后，即可解锁 1.1–1.3、2.1–2.2、3.1 与 4.1（MCP 握手）共 7 个入门免费实验，跨设备同步进度并启用每日 AI 导师额度。',
         },
       },
       {

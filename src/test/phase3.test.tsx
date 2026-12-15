@@ -10,6 +10,19 @@ import { withBasePath } from '@/lib/assets';
 import { AppProviders } from '@/components/providers/AppProviders';
 import { LessonWorkspace } from '@/components/lesson/LessonWorkspace';
 
+const authMock = vi.hoisted(() => ({
+  useSession: vi.fn(),
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+}));
+
+vi.mock('next-auth/react', () => ({
+  SessionProvider: ({ children }: { children: React.ReactNode }) => children,
+  useSession: authMock.useSession,
+  signIn: authMock.signIn,
+  signOut: authMock.signOut,
+}));
+
 function collectLocalizedNodes(
   node: unknown,
   path = 'root',
@@ -35,6 +48,7 @@ describe('Phase 3: Progressive Sandbox Reveal, Centered Quiz & Logo', () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.stubEnv('NEXT_PUBLIC_STATIC_PREVIEW', 'true');
+    authMock.useSession.mockReturnValue({ status: 'unauthenticated', data: null });
   });
 
   afterEach(() => {
@@ -116,6 +130,20 @@ describe('Phase 3: Progressive Sandbox Reveal, Centered Quiz & Logo', () => {
   });
 
   it('runs Unit 1.2 progressive steps, centered 1-question-at-a-time Quiz, and Celebration card', () => {
+    vi.stubEnv('NEXT_PUBLIC_STATIC_PREVIEW', '');
+    authMock.useSession.mockReturnValue({
+      status: 'authenticated',
+      data: {
+        user: {
+          id: 'u-starter',
+          name: 'Starter Builder',
+          email: 'starter@example.com',
+          planTier: 'free',
+          effectiveTier: 'free',
+          preferredLocale: 'en',
+        },
+      },
+    });
     const unit12 = getLessonUnitBySlugs('llms-101', 'temperature-hallucinations')!;
     render(
       <AppProviders>
@@ -164,6 +192,20 @@ describe('Phase 3: Progressive Sandbox Reveal, Centered Quiz & Logo', () => {
   });
 
   it('progressively reveals Server panel in Unit 2.2 and blocks $1 tampering', () => {
+    vi.stubEnv('NEXT_PUBLIC_STATIC_PREVIEW', '');
+    authMock.useSession.mockReturnValue({
+      status: 'authenticated',
+      data: {
+        user: {
+          id: 'u-starter',
+          name: 'Starter Builder',
+          email: 'starter@example.com',
+          planTier: 'free',
+          effectiveTier: 'free',
+          preferredLocale: 'en',
+        },
+      },
+    });
     const unit22 = getLessonUnitBySlugs('servers-apis', 'checkout-price-hack')!;
     render(
       <AppProviders>
@@ -191,6 +233,20 @@ describe('Phase 3: Progressive Sandbox Reveal, Centered Quiz & Logo', () => {
   });
 
   it('shows bilingual Upgrade Gate for paid Unit 2.3 when on Free plan', () => {
+    vi.stubEnv('NEXT_PUBLIC_STATIC_PREVIEW', '');
+    authMock.useSession.mockReturnValue({
+      status: 'authenticated',
+      data: {
+        user: {
+          id: 'u-starter',
+          name: 'Starter Builder',
+          email: 'starter@example.com',
+          planTier: 'free',
+          effectiveTier: 'free',
+          preferredLocale: 'en',
+        },
+      },
+    });
     const unit23 = getLessonUnitBySlugs('servers-apis', 'json-api-contracts')!;
     render(
       <AppProviders>
@@ -200,5 +256,31 @@ describe('Phase 3: Progressive Sandbox Reveal, Centered Quiz & Logo', () => {
 
     expect(screen.getByText(/Pro \/ Lifetime Interactive Lab/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Unlock All 18 Labs/i })).toBeInTheDocument();
+  });
+
+  it('intercepts Unit 1.1 -> 1.2 transition for unauthenticated guests with Continue with Google modal', () => {
+    const unit11 = getLessonUnitBySlugs('llms-101', 'tokenizer-context')!;
+    render(
+      <AppProviders>
+        <LessonWorkspace unit={unit11} />
+      </AppProviders>
+    );
+
+    // Complete 1.1 missions & quiz
+    fireEvent.click(screen.getByRole('button', { name: /中文 Prompt/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Next Step/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Paste Long PDF/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Next Step/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Frontier/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Start Quick Check/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: unit11.quiz[0].options.find((o) => o.id === unit11.quiz[0].correctOptionId)!.text.en }));
+    fireEvent.click(screen.getByRole('button', { name: /Next Question/i }));
+    fireEvent.click(screen.getByRole('button', { name: unit11.quiz[1].options.find((o) => o.id === unit11.quiz[1].correctOptionId)!.text.en }));
+    fireEvent.click(screen.getByRole('button', { name: /Complete Unit/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Next Unit \(1\.2\)/i }));
+    expect(screen.getByText('Sign in to Continue to Unit 1.2')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Continue with Google/i })).toBeInTheDocument();
   });
 });

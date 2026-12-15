@@ -15,7 +15,7 @@ export const MODULE_3_UNITS: LessonUnit[] = [
       zh: '交互式查询用户与订单表，追踪外键关系，看懂关系型数据库为何稳如磐石。',
     },
     estimatedMinutes: 7,
-    access: 'free',
+    access: 'account',
     xpReward: 50,
     simulatorId: 'sql-explorer',
     glossaryIds: ['sql', 'server'],

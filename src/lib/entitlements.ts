@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { ensureSchema, getDb, getSqlClient } from '@/db';
 import { tutorUsageDaily } from '@/db/schema';
-import { FREE_PREVIEW_CODES } from '@/curriculum/roadmap';
+import { ACCOUNT_STARTER_CODES, GUEST_FREE_CODES } from '@/curriculum/roadmap';
 import { isOwnerEmail } from '@/lib/auth/password';
 
 export type PlanTier = 'free' | 'lifetime' | 'pro';
@@ -31,12 +31,27 @@ export function getDailyTutorLimit(tier: EffectiveTier): number {
   return TUTOR_DAILY_LIMITS[tier];
 }
 
+export type UnitAccessBlockReason = 'login_required' | 'upgrade_required' | null;
+
 export function canAccessUnit(
   unitCode: string,
-  tier: EffectiveTier
+  tier: EffectiveTier,
+  isAuthenticated = true
 ): boolean {
-  if (FREE_PREVIEW_CODES.has(unitCode)) return true;
+  if (GUEST_FREE_CODES.has(unitCode)) return true;
+  if (!isAuthenticated) return false;
+  if (ACCOUNT_STARTER_CODES.has(unitCode)) return true;
   return tier !== 'free';
+}
+
+export function getUnitAccessBlockReason(
+  unitCode: string,
+  tier: EffectiveTier,
+  isAuthenticated: boolean
+): UnitAccessBlockReason {
+  if (canAccessUnit(unitCode, tier, isAuthenticated)) return null;
+  if (!isAuthenticated) return 'login_required';
+  return 'upgrade_required';
 }
 
 export function isDevPlanSwitcherEnabled(): boolean {

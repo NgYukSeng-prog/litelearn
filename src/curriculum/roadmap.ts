@@ -1,7 +1,7 @@
 import type { LocalizedText } from '@/i18n/types';
 
 export type DifficultyLevel = 1 | 2 | 3 | 4 | 5 | 6;
-export type AccessTier = 'free' | 'paid';
+export type AccessTier = 'free' | 'account' | 'paid';
 
 export interface RoadmapUnit {
   code: string;
@@ -75,7 +75,7 @@ export const CURRICULUM_ROADMAP: RoadmapModule[] = [
           zh: '拖动 Temperature 从 0.0 到 1.4，观察严谨 JSON 如何变成天马行空的幻觉。',
         },
         estimatedMinutes: 6,
-        access: 'free',
+        access: 'account',
         simulatorId: 'temperature-lab',
         xpReward: 40,
       },
@@ -93,7 +93,7 @@ export const CURRICULUM_ROADMAP: RoadmapModule[] = [
           zh: '对弱提示词发起注入攻击，再通过清晰的系统边界与校验守住防线。',
         },
         estimatedMinutes: 6,
-        access: 'free',
+        access: 'account',
         simulatorId: 'prompt-guardrail',
         xpReward: 50,
       },
@@ -128,7 +128,7 @@ export const CURRICULUM_ROADMAP: RoadmapModule[] = [
           zh: '亲手发出 GET/POST 网络请求，读懂 200 OK、404 与 500 背后的真实含义。',
         },
         estimatedMinutes: 6,
-        access: 'free',
+        access: 'account',
         simulatorId: 'http-inspector',
         xpReward: 40,
       },
@@ -146,7 +146,7 @@ export const CURRICULUM_ROADMAP: RoadmapModule[] = [
           zh: '在浏览器开发工具把商品改成 $1，看严谨的后端如何用 400 错误拦截篡改。',
         },
         estimatedMinutes: 7,
-        access: 'free',
+        access: 'account',
         simulatorId: 'price-tamper',
         xpReward: 50,
       },
@@ -199,7 +199,7 @@ export const CURRICULUM_ROADMAP: RoadmapModule[] = [
           zh: '交互式查询用户与订单表，追踪外键关系，看懂关系型数据库为何稳如磐石。',
         },
         estimatedMinutes: 7,
-        access: 'free',
+        access: 'account',
         simulatorId: 'sql-explorer',
         xpReward: 50,
       },
@@ -270,7 +270,7 @@ export const CURRICULUM_ROADMAP: RoadmapModule[] = [
           zh: '观察真实的 JSON-RPC 初始化握手，看懂 AI 宿主如何向 MCP 服务器动态获取工具列表。',
         },
         estimatedMinutes: 7,
-        access: 'free',
+        access: 'account',
         simulatorId: 'mcp-handshake',
         xpReward: 50,
       },
@@ -456,7 +456,9 @@ export const CURRICULUM_ROADMAP: RoadmapModule[] = [
   },
 ];
 
-export const FREE_PREVIEW_CODES = new Set([
+export const GUEST_FREE_CODES = new Set(['1.1']);
+
+export const ACCOUNT_STARTER_CODES = new Set([
   '1.1',
   '1.2',
   '1.3',
@@ -465,6 +467,8 @@ export const FREE_PREVIEW_CODES = new Set([
   '3.1',
   '4.1',
 ]);
+
+export const FREE_PREVIEW_CODES = GUEST_FREE_CODES;
 
 export function getAllRoadmapUnits(): RoadmapUnit[] {
   return CURRICULUM_ROADMAP.flatMap((mod) => mod.units);

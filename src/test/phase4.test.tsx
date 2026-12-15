@@ -13,6 +13,19 @@ import {
 import { AppProviders } from '@/components/providers/AppProviders';
 import { LessonWorkspace } from '@/components/lesson/LessonWorkspace';
 
+const authMock = vi.hoisted(() => ({
+  useSession: vi.fn(),
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+}));
+
+vi.mock('next-auth/react', () => ({
+  SessionProvider: ({ children }: { children: React.ReactNode }) => children,
+  useSession: authMock.useSession,
+  signIn: authMock.signIn,
+  signOut: authMock.signOut,
+}));
+
 function collectLocalizedNodes(
   node: unknown,
   path = 'root',
@@ -37,7 +50,20 @@ function collectLocalizedNodes(
 describe('Phase 4: Full Modules 1–6 (18 Units), Zero Stubs & Capstone Audit', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    vi.stubEnv('NEXT_PUBLIC_STATIC_PREVIEW', 'true');
+    vi.stubEnv('NEXT_PUBLIC_STATIC_PREVIEW', '');
+    authMock.useSession.mockReturnValue({
+      status: 'authenticated',
+      data: {
+        user: {
+          id: 'u-starter',
+          name: 'Starter Builder',
+          email: 'starter@example.com',
+          planTier: 'free',
+          effectiveTier: 'free',
+          preferredLocale: 'en',
+        },
+      },
+    });
   });
 
   afterEach(() => {
@@ -135,5 +161,18 @@ describe('Phase 4: Full Modules 1–6 (18 Units), Zero Stubs & Capstone Audit', 
     fireEvent.click(screen.getByRole('button', { name: /Next Step/i }));
     fireEvent.click(screen.getByRole('button', { name: /2\. Send tools\/list/i }));
     expect(screen.getByText(/3 \/ 3 completed/i)).toBeInTheDocument();
+  });
+
+  it('requires login before Unit 3.1 or 4.1 when unauthenticated', () => {
+    vi.stubEnv('NEXT_PUBLIC_STATIC_PREVIEW', 'true');
+    authMock.useSession.mockReturnValue({ status: 'unauthenticated', data: null });
+    const unit31 = getLessonUnitBySlugs('databases-rag', 'sql-tables-keys')!;
+    render(
+      <AppProviders>
+        <LessonWorkspace unit={unit31} />
+      </AppProviders>
+    );
+    expect(screen.getByText('Sign in to Unlock Unit 3.1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Continue with Google/i })).toBeInTheDocument();
   });
 });

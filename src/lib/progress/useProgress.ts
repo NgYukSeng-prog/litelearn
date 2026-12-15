@@ -89,6 +89,8 @@ export function useProgress() {
     };
   }, [status, user?.id, isStaticPreview]);
 
+  const isAuthenticated = (status === 'authenticated' && !isStaticPreview) || (devAllowed && devTierOverride !== null);
+
   const effectiveTier: EffectiveTier = useMemo(() => {
     if (devAllowed && devTierOverride) return devTierOverride;
     if (status === 'authenticated' && user) return user.effectiveTier;
@@ -167,11 +169,11 @@ export function useProgress() {
   const continueUnit = useMemo(() => {
     const nextIncomplete = allRoadmapUnits.find(
       (u) =>
-        canAccessUnit(u.code, effectiveTier) &&
+        canAccessUnit(u.code, effectiveTier, isAuthenticated) &&
         !snapshot.units[u.code]?.quizPassed
     );
     return nextIncomplete ?? allRoadmapUnits[0];
-  }, [allRoadmapUnits, effectiveTier, snapshot.units]);
+  }, [allRoadmapUnits, effectiveTier, isAuthenticated, snapshot.units]);
 
   const streakDays = useMemo(() => {
     return Object.keys(snapshot.units).length > 0 ? 1 : 0;
@@ -187,6 +189,7 @@ export function useProgress() {
     loaded,
     snapshot,
     effectiveTier,
+    isAuthenticated,
     planLabel,
     completedUnitCodes,
     totalXp,

@@ -15,7 +15,7 @@ export const MODULE_4_UNITS: LessonUnit[] = [
       zh: '看懂为什么 MCP 是 AI 工具界的 USB-C 接口，亲手触发 initialize 与 tools/list 握手。',
     },
     estimatedMinutes: 7,
-    access: 'free',
+    access: 'account',
     xpReward: 50,
     simulatorId: 'mcp-handshake',
     glossaryIds: ['mcp', 'json', 'api'],

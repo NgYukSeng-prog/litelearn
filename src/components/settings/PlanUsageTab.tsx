@@ -35,7 +35,10 @@ export function PlanUsageTab({
       tier: 'free' as const,
       name: { en: 'Free Explorer', zh: '免费体验版' },
       price: { en: '$0', zh: '免费' },
-      units: { en: '7 Free Preview Units', zh: '7 个免费试学单元' },
+      units: {
+        en: 'Unit 1.1 Free Trial · 7 Starter Units After Sign-In',
+        zh: '1.1 免登录试学 · 登录后畅学 7 个入门实验',
+      },
       limit: TUTOR_DAILY_LIMITS.free,
     },
     {
@@ -55,8 +58,8 @@ export function PlanUsageTab({
   ];
 
   return (
-    <section className="space-y-6">
-      <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-xs space-y-5">
+    <div className="w-full space-y-6">
+      <section className="w-full rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-xs space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -112,7 +115,7 @@ export function PlanUsageTab({
             return (
               <div
                 key={item.tier}
-                className={`rounded-xl border p-4 space-y-2 ${
+                className={`rounded-xl border p-4 space-y-2 min-w-0 ${
                   isCurrent
                     ? 'border-accent bg-accent/8'
                     : 'border-border bg-canvas/70'
@@ -159,7 +162,7 @@ export function PlanUsageTab({
             </div>
           </div>
         )}
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

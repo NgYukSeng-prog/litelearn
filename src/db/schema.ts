@@ -17,6 +17,7 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash'),
   provider: text('provider').notNull().default('credentials'),
   preferredLocale: text('preferred_locale').notNull().default('en'),
+  avatarAnimation: text('avatar_animation').notNull().default('none'),
   planTier: text('plan_tier').notNull().default('free'),
   xpTotal: integer('xp_total').notNull().default(0),
   streakDays: integer('streak_days').notNull().default(0),

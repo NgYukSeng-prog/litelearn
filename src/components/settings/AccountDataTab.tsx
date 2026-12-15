@@ -41,9 +41,9 @@ export function AccountDataTab({
   const [confirmLocalReset, setConfirmLocalReset] = useState(false);
 
   return (
-    <section className="space-y-5">
-      <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
+    <div className="w-full space-y-6">
+      <section className="w-full rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1 min-w-0">
           <h2 className="text-base font-bold text-ink">
             {locale === 'zh' ? '导出学习进度 (JSON)' : 'Export Learning Progress (JSON)'}
           </h2>
@@ -61,11 +61,11 @@ export function AccountDataTab({
           <Download className="h-4 w-4 text-accent" />
           <span>{locale === 'zh' ? '下载 JSON' : 'Download JSON'}</span>
         </button>
-      </div>
+      </section>
 
-      <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-xs space-y-3">
+      <section className="w-full rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0">
             <h3 className="text-base font-bold text-ink">
               {locale === 'zh' ? '清除浏览器本地进度' : 'Reset Local Browser Progress'}
             </h3>
@@ -85,7 +85,7 @@ export function AccountDataTab({
               <span>{locale === 'zh' ? '重置本地记录' : 'Reset Local Progress'}</span>
             </button>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -111,9 +111,9 @@ export function AccountDataTab({
             {locale === 'zh' ? '本地学习进度已重置。' : 'Local browser progress cleared.'}
           </p>
         )}
-      </div>
+      </section>
 
-      <div className="rounded-2xl border border-danger/35 bg-danger/5 p-5 sm:p-6 space-y-4">
+      <section className="w-full rounded-2xl border border-danger/35 bg-danger/5 p-6 sm:p-8 shadow-xs space-y-4">
         <div className="flex items-center gap-2 text-danger">
           <ShieldAlert className="h-5 w-5" />
           <h3 className="text-base font-bold">
@@ -138,7 +138,7 @@ export function AccountDataTab({
                   ? '永久删除账号会清除 NeonDB 中的个人资料、学习进度、AI 导师配额和证书记录且不可恢复。请输入 DELETE 确认：'
                   : 'Permanently deleting your account removes your profile, NeonDB progress, tutor history, and certificates. Type DELETE to confirm:'}
               </p>
-              <div className="flex flex-col sm:flex-row gap-2.5 max-w-md">
+              <div className="flex flex-col sm:flex-row gap-2.5 sm:max-w-md">
                 <input
                   type="text"
                   value={deleteConfirmText}
@@ -178,7 +178,7 @@ export function AccountDataTab({
             </Link>
           </p>
         )}
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

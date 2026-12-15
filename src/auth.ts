@@ -13,6 +13,7 @@ import {
   type PlanTier,
 } from '@/lib/entitlements';
 import { isLocale, type Locale } from '@/i18n/types';
+import { normalizeAvatarAnimation } from '@/lib/avatar/animations';
 
 export function isGoogleAuthConfigured(): boolean {
   return Boolean(
@@ -119,6 +120,7 @@ export const authConfig: NextAuthConfig = {
               name: users.name,
               planTier: users.planTier,
               preferredLocale: users.preferredLocale,
+              avatarAnimation: users.avatarAnimation,
             })
             .from(users)
             .where(eq(users.email, email))
@@ -128,6 +130,7 @@ export const authConfig: NextAuthConfig = {
             token.userId = rows[0].id;
             token.name = rows[0].name;
             token.planTier = normalizePlanTier(rows[0].planTier);
+            token.avatarAnimation = normalizeAvatarAnimation(rows[0].avatarAnimation);
             token.preferredLocale = isLocale(rows[0].preferredLocale)
               ? rows[0].preferredLocale
               : 'en';
@@ -142,6 +145,7 @@ export const authConfig: NextAuthConfig = {
       const planTier = normalizePlanTier(token.planTier);
       token.planTier = planTier;
       token.effectiveTier = resolveEffectiveTier(planTier, email);
+      token.avatarAnimation = normalizeAvatarAnimation(token.avatarAnimation);
       if (!isLocale(token.preferredLocale)) {
         token.preferredLocale = 'en';
       }
@@ -155,6 +159,7 @@ export const authConfig: NextAuthConfig = {
           token.planTier,
           session.user.email
         ) as EffectiveTier;
+        session.user.avatarAnimation = normalizeAvatarAnimation(token.avatarAnimation);
         session.user.preferredLocale = (
           isLocale(token.preferredLocale) ? token.preferredLocale : 'en'
         ) as Locale;

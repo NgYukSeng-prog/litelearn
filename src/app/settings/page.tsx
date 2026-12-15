@@ -5,10 +5,12 @@ import { CreditCard, Database, Sliders, User } from 'lucide-react';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { useTheme } from '@/components/providers/ThemeProvider';
 import { useMotionPreference } from '@/components/providers/MotionPrefProvider';
+import { useAvatarAnimation } from '@/components/providers/AvatarPrefProvider';
 import { useAuthState } from '@/components/providers/AuthStateContext';
 import { useProgress } from '@/lib/progress/useProgress';
 import { clearGuestProgress } from '@/lib/progress/guestStore';
 import { getDailyTutorLimit } from '@/lib/entitlements';
+import { normalizeAvatarAnimation, type AvatarAnimationStyle } from '@/lib/avatar/animations';
 import { CERTIFICATE_STORAGE_KEY } from '@/components/simulators/module6/CapstoneComposerSim';
 import { ProfileTab } from '@/components/settings/ProfileTab';
 import { PlanUsageTab } from '@/components/settings/PlanUsageTab';
@@ -23,8 +25,8 @@ interface AccountApiPayload {
     email: string;
     name: string;
     image: string | null;
-    provider: string;
     preferredLocale: string;
+    avatarAnimation?: string;
   };
   usage?: { used: number; limit: number; remaining: number };
   certificate?: { certificateCode: string } | null;
@@ -34,6 +36,7 @@ export default function SettingsPage() {
   const { locale, setLocale } = useLocale();
   const { theme, setTheme } = useTheme();
   const { reducedMotion, setReducedMotion } = useMotionPreference();
+  const { avatarAnimation, setAvatarAnimation } = useAvatarAnimation();
   const { status, user, isStaticPreview, logout } = useAuthState();
   const {
     snapshot,
@@ -48,8 +51,8 @@ export default function SettingsPage() {
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
   const [displayName, setDisplayName] = useState('LiteLearn Builder');
-  const [providerLabel, setProviderLabel] = useState('Guest Mode');
   const [accountEmail, setAccountEmail] = useState('');
+  const [accountImage, setAccountImage] = useState<string | null>(null);
   const [usage, setUsage] = useState({
     used: 0,
     limit: getDailyTutorLimit(effectiveTier),
@@ -72,13 +75,13 @@ export default function SettingsPage() {
     if (user) {
       setDisplayName(user.name || 'LiteLearn Builder');
       setAccountEmail(user.email || '');
-      setProviderLabel('Authenticated');
+      setAccountImage(user.image ?? null);
     } else {
       setDisplayName(locale === 'zh' ? '访客学习者' : 'Guest Explorer');
       setAccountEmail('');
-      setProviderLabel(isStaticPreview ? 'Static Preview' : 'Guest Mode');
+      setAccountImage(null);
     }
-  }, [user, locale, isStaticPreview]);
+  }, [user, locale]);
 
   useEffect(() => {
     try {
@@ -108,15 +111,10 @@ export default function SettingsPage() {
         if (data.profile) {
           setDisplayName(data.profile.name || 'LiteLearn Builder');
           setAccountEmail(data.profile.email || '');
-          setProviderLabel(
-            data.profile.provider === 'google'
-              ? 'Google OAuth'
-              : data.profile.provider === 'credentials'
-              ? locale === 'zh'
-                ? '邮箱密码'
-                : 'Email & Password'
-              : data.profile.provider
-          );
+          setAccountImage(data.profile.image ?? null);
+          if (data.profile.avatarAnimation) {
+            setAvatarAnimation(normalizeAvatarAnimation(data.profile.avatarAnimation));
+          }
         }
         if (data.usage) setUsage(data.usage);
         if (data.certificate?.certificateCode) {
@@ -127,7 +125,7 @@ export default function SettingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [isSignedIn, locale]);
+  }, [isSignedIn, setAvatarAnimation]);
 
   const handleSaveName = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,6 +157,17 @@ export default function SettingsPage() {
       });
     } finally {
       setSavingName(false);
+    }
+  };
+
+  const handleSelectAvatarAnimation = (next: AvatarAnimationStyle) => {
+    setAvatarAnimation(next);
+    if (isSignedIn) {
+      fetch('/api/account', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ avatarAnimation: next }),
+      }).catch(() => {});
     }
   };
 
@@ -241,7 +250,7 @@ export default function SettingsPage() {
   const capstoneDone = completedUnitCodes.includes('6.3') || Boolean(certificateCode);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       <div className="space-y-1">
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
           {locale === 'zh' ? '账户与偏好设置' : 'Settings & Account'}
@@ -253,11 +262,11 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      {/* Mobile Horizontal Pill Tabs (< 840px) */}
+      {/* Mobile Horizontal Pill Tabs (< md) */}
       <div
         role="tablist"
         aria-label={locale === 'zh' ? '设置分类' : 'Settings sections'}
-        className="flex min-[840px]:hidden gap-2 overflow-x-auto pb-1"
+        className="flex md:hidden gap-2 overflow-x-auto pb-1"
       >
         {tabs.map((tab) => (
           <button
@@ -278,9 +287,9 @@ export default function SettingsPage() {
         ))}
       </div>
 
-      {/* Desktop Sticky Sidebar (>= 840px) */}
-      <div className="grid grid-cols-1 min-[840px]:grid-cols-[240px_1fr] gap-6 min-[840px]:gap-8 items-start">
-        <aside className="hidden min-[840px]:flex flex-col gap-1.5 sticky top-24 rounded-2xl border border-border bg-surface p-2.5 shadow-xs">
+      {/* Rigid Desktop Two-Column Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-[240px_minmax(0,1fr)] gap-6 items-start">
+        <aside className="hidden md:flex flex-col gap-1.5 sticky top-24 rounded-2xl border border-border bg-surface p-2.5 shadow-xs">
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -300,14 +309,16 @@ export default function SettingsPage() {
           ))}
         </aside>
 
-        <main className="min-w-0">
+        <main className="w-full min-w-0">
           {activeTab === 'profile' && (
             <ProfileTab
               locale={locale}
               displayName={displayName}
               setDisplayName={setDisplayName}
-              providerLabel={providerLabel}
               accountEmail={accountEmail}
+              accountImage={accountImage}
+              avatarAnimation={avatarAnimation}
+              onSelectAvatarAnimation={handleSelectAvatarAnimation}
               isSignedIn={isSignedIn}
               isStaticPreview={isStaticPreview}
               savingName={savingName}

@@ -6,6 +6,7 @@ import { LocaleProvider } from '@/i18n/LocaleProvider';
 import { ThemeProvider } from './ThemeProvider';
 import { GuestMergeSync } from './GuestMergeSync';
 import { MotionPrefProvider } from './MotionPrefProvider';
+import { AvatarPrefProvider } from './AvatarPrefProvider';
 import {
   SessionAuthBridge,
   StaticAuthProvider,
@@ -17,7 +18,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const core = (
     <ThemeProvider>
       <LocaleProvider>
-        <MotionPrefProvider>{children}</MotionPrefProvider>
+        <MotionPrefProvider><AvatarPrefProvider>{children}</AvatarPrefProvider></MotionPrefProvider>
       </LocaleProvider>
     </ThemeProvider>
   );

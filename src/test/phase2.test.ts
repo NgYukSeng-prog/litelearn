@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hashPassword, isOwnerEmail, verifyPassword } from '@/lib/auth/password';
 import {
   canAccessUnit,
+  getUnitAccessBlockReason,
   getDailyTutorLimit,
   isDevPlanSwitcherEnabled,
   resolveEffectiveTier,
@@ -41,17 +42,28 @@ describe('Phase 2: Auth, Entitlements, Billing Webhooks & Guest Merge', () => {
     expect(resolveEffectiveTier('pro', 'learner@example.com')).toBe('pro');
   });
 
-  it('enforces 7 free preview units vs 11 paid units and daily tutor caps', () => {
-    const freeUnits = ['1.1', '1.2', '1.3', '2.1', '2.2', '3.1', '4.1'];
+  it('allows only Unit 1.1 without login, 7 starter units after sign-in, and gates 11 paid units', () => {
+    const accountUnits = ['1.2', '1.3', '2.1', '2.2', '3.1', '4.1'];
     const paidUnits = ['2.3', '3.2', '3.3', '4.2', '4.3', '5.1', '5.2', '5.3', '6.1', '6.2', '6.3'];
 
-    for (const code of freeUnits) {
-      expect(canAccessUnit(code, 'free'), `free can access ${code}`).toBe(true);
+    // Unauthenticated guest: ONLY Unit 1.1 is open
+    expect(canAccessUnit('1.1', 'free', false)).toBe(true);
+    expect(getUnitAccessBlockReason('1.1', 'free', false)).toBeNull();
+    for (const code of [...accountUnits, ...paidUnits]) {
+      expect(canAccessUnit(code, 'free', false), `guest blocked on ${code}`).toBe(false);
+      expect(getUnitAccessBlockReason(code, 'free', false)).toBe('login_required');
+    }
+
+    // Signed-in Free account: 1.1–4.1 unlocked; paid units require upgrade
+    expect(canAccessUnit('1.1', 'free', true)).toBe(true);
+    for (const code of accountUnits) {
+      expect(canAccessUnit(code, 'free', true), `signed-in free accesses ${code}`).toBe(true);
     }
     for (const code of paidUnits) {
-      expect(canAccessUnit(code, 'free'), `free blocked on ${code}`).toBe(false);
-      expect(canAccessUnit(code, 'lifetime'), `lifetime accesses ${code}`).toBe(true);
-      expect(canAccessUnit(code, 'pro'), `pro accesses ${code}`).toBe(true);
+      expect(canAccessUnit(code, 'free', true), `signed-in free blocked on ${code}`).toBe(false);
+      expect(getUnitAccessBlockReason(code, 'free', true)).toBe('upgrade_required');
+      expect(canAccessUnit(code, 'lifetime', true), `lifetime accesses ${code}`).toBe(true);
+      expect(canAccessUnit(code, 'pro', true), `pro accesses ${code}`).toBe(true);
     }
 
     expect(getDailyTutorLimit('free')).toBe(5);

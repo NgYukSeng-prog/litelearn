@@ -3,31 +3,64 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { ChevronDown, Clock, Lock, Sparkles, Zap } from 'lucide-react';
-import { CURRICULUM_ROADMAP, type RoadmapModule } from '@/curriculum/roadmap';
+import {
+  CURRICULUM_ROADMAP,
+  type RoadmapModule,
+  type RoadmapUnit,
+} from '@/curriculum/roadmap';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { UI_COPY } from '@/i18n/dictionary';
+import { useProgress } from '@/lib/progress/useProgress';
+import {
+  getUnitAccessBlockReason,
+  type EffectiveTier,
+} from '@/lib/entitlements';
+import { LoginRequiredModal } from '@/components/lesson/LoginRequiredModal';
 
-function UnitCardsGrid({ mod }: { mod: RoadmapModule }) {
-  const { t } = useLocale();
+function UnitCardsGrid({
+  mod,
+  effectiveTier,
+  isAuthenticated,
+  onRequireLogin,
+}: {
+  mod: RoadmapModule;
+  effectiveTier: EffectiveTier;
+  isAuthenticated: boolean;
+  onRequireLogin: (unit: RoadmapUnit) => void;
+}) {
+  const { locale, t } = useLocale();
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {mod.units.map((unit) => {
-        const isFree = unit.access === 'free';
-        return (
-          <Link
-            key={unit.code}
-            href={`/learn/${unit.moduleSlug}/${unit.slug}`}
-            className="flex flex-col justify-between rounded-xl border border-border bg-canvas p-4 min-w-0 hover:border-accent/50 transition-colors"
-          >
+        const blockReason = getUnitAccessBlockReason(
+          unit.code,
+          effectiveTier,
+          isAuthenticated
+        );
+        const isFreeGuest = unit.access === 'free';
+        const isAccountStarter = unit.access === 'account';
+
+        const cardInner = (
+          <>
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs font-bold text-ink-secondary">
                   Unit {unit.code}
                 </span>
-                {isFree ? (
+                {isFreeGuest ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-spark/15 px-2.5 py-0.5 text-[11px] font-semibold text-spark-ink">
                     <Sparkles className="h-3 w-3 shrink-0" />
                     {t(UI_COPY.map.freeBadge)}
+                  </span>
+                ) : isAccountStarter && blockReason === 'login_required' ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-accent/12 px-2.5 py-0.5 text-[11px] font-semibold text-accent border border-accent/25">
+                    <Lock className="h-3 w-3 shrink-0" />
+                    {locale === 'zh' ? '免费登录解锁' : 'Sign In Free'}
+                  </span>
+                ) : blockReason === null ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                    {locale === 'zh' ? '已解锁' : 'Unlocked'}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2.5 py-0.5 text-[11px] font-semibold text-ink-secondary border border-border">
@@ -55,6 +88,29 @@ function UnitCardsGrid({ mod }: { mod: RoadmapModule }) {
                 {t(UI_COPY.map.xpLabel)}
               </span>
             </div>
+          </>
+        );
+
+        if (blockReason === 'login_required') {
+          return (
+            <button
+              key={unit.code}
+              type="button"
+              onClick={() => onRequireLogin(unit)}
+              className="flex flex-col justify-between text-left rounded-xl border border-border bg-canvas p-4 min-w-0 hover:border-accent/50 transition-colors cursor-pointer"
+            >
+              {cardInner}
+            </button>
+          );
+        }
+
+        return (
+          <Link
+            key={unit.code}
+            href={`/learn/${unit.moduleSlug}/${unit.slug}`}
+            className="flex flex-col justify-between rounded-xl border border-border bg-canvas p-4 min-w-0 hover:border-accent/50 transition-colors"
+          >
+            {cardInner}
           </Link>
         );
       })}
@@ -63,10 +119,12 @@ function UnitCardsGrid({ mod }: { mod: RoadmapModule }) {
 }
 
 export function TechWorldMap() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const { effectiveTier, isAuthenticated } = useProgress();
   const [selectedSlug, setSelectedSlug] = useState<string>(
     CURRICULUM_ROADMAP[0].slug
   );
+  const [loginGateUnit, setLoginGateUnit] = useState<RoadmapUnit | null>(null);
 
   const selectedModule =
     CURRICULUM_ROADMAP.find((m) => m.slug === selectedSlug) ??
@@ -90,11 +148,12 @@ export function TechWorldMap() {
           </p>
         </div>
 
-        {/* Phone (< md): Vertical Tap-Friendly Roadmap Accordion */}
         <div className="mt-7 space-y-3 md:hidden">
           {CURRICULUM_ROADMAP.map((mod) => {
             const isOpen = mod.slug === selectedModule.slug;
-            const freeCount = mod.units.filter((u) => u.access === 'free').length;
+            const starterCount = mod.units.filter(
+              (u) => u.access === 'free' || u.access === 'account'
+            ).length;
 
             return (
               <div
@@ -131,10 +190,10 @@ export function TechWorldMap() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {freeCount > 0 ? (
+                    {starterCount > 0 ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-spark/15 px-2 py-0.5 text-[11px] font-semibold text-spark-ink">
                         <Sparkles className="h-3 w-3" />
-                        {freeCount}
+                        {starterCount}
                       </span>
                     ) : (
                       <span className="inline-flex items-center rounded-full bg-subtle px-2 py-0.5 text-[11px] text-ink-secondary border border-border">
@@ -154,7 +213,12 @@ export function TechWorldMap() {
                     <p className="text-xs text-ink-secondary leading-relaxed">
                       {t(mod.subtitle)}
                     </p>
-                    <UnitCardsGrid mod={mod} />
+                    <UnitCardsGrid
+                      mod={mod}
+                      effectiveTier={effectiveTier}
+                      isAuthenticated={isAuthenticated}
+                      onRequireLogin={setLoginGateUnit}
+                    />
                   </div>
                 )}
               </div>
@@ -162,12 +226,13 @@ export function TechWorldMap() {
           })}
         </div>
 
-        {/* iPad & Computer (md+): Connected Node Graph + Preview Panel */}
         <div className="hidden md:block">
           <div className="mt-8 grid grid-cols-3 lg:grid-cols-6 gap-3">
             {CURRICULUM_ROADMAP.map((mod) => {
               const isSelected = mod.slug === selectedModule.slug;
-              const freeCount = mod.units.filter((u) => u.access === 'free').length;
+              const starterCount = mod.units.filter(
+                (u) => u.access === 'free' || u.access === 'account'
+              ).length;
 
               return (
                 <button
@@ -191,10 +256,10 @@ export function TechWorldMap() {
                     >
                       L{mod.level}
                     </span>
-                    {freeCount > 0 ? (
+                    {starterCount > 0 ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-spark/15 px-2 py-0.5 text-[10px] font-semibold text-spark-ink">
                         <Sparkles className="h-2.5 w-2.5" />
-                        {freeCount}
+                        {starterCount}
                       </span>
                     ) : (
                       <span className="inline-flex items-center rounded-full bg-subtle px-2 py-0.5 text-[10px] font-semibold text-ink-secondary">
@@ -241,7 +306,12 @@ export function TechWorldMap() {
               {t(UI_COPY.map.unitsLabel)}
             </p>
 
-            <UnitCardsGrid mod={selectedModule} />
+            <UnitCardsGrid
+              mod={selectedModule}
+              effectiveTier={effectiveTier}
+              isAuthenticated={isAuthenticated}
+              onRequireLogin={setLoginGateUnit}
+            />
 
             <p className="mt-4 text-xs text-ink-secondary">
               {t(UI_COPY.map.previewHint)}
@@ -249,6 +319,12 @@ export function TechWorldMap() {
           </div>
         </div>
       </div>
+
+      <LoginRequiredModal
+        target={loginGateUnit}
+        locale={locale}
+        onClose={() => setLoginGateUnit(null)}
+      />
     </section>
   );
 }

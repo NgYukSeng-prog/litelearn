@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { AppProviders } from '@/components/providers/AppProviders';
 import { PricingSection } from '@/components/landing/PricingSection';
+import { TechWorldMap } from '@/components/landing/TechWorldMap';
 import { UI_COPY } from '@/i18n/dictionary';
 import { GLOSSARY_TERMS } from '@/curriculum/glossary';
 import { FULL_IMPLEMENTED_UNITS } from '@/curriculum/units';
@@ -368,5 +369,28 @@ describe('Phase 6: Billing Polish, Security Audit, Health & Launch QA', () => {
     fireEvent.click(screen.getByText(UI_COPY.pricing.tiers[1].cta.en));
     expect(screen.getByText('Payments opening soon')).toBeTruthy();
     expect(screen.getByText('group.litework@gmail.com')).toBeTruthy();
+  });
+
+  it('opens LoginRequiredModal on TechWorldMap beyond Unit 1.1 and locks fixed Settings grid width', () => {
+    vi.stubEnv('NEXT_PUBLIC_STATIC_PREVIEW', 'true');
+    const settingsSrc = fs.readFileSync(
+      path.join(ROOT_DIR, 'src/app/settings/page.tsx'),
+      'utf8'
+    );
+    expect(settingsSrc).toContain('max-w-5xl');
+    expect(settingsSrc).toContain('md:grid-cols-[240px_minmax(0,1fr)]');
+
+    render(
+      React.createElement(
+        AppProviders,
+        null,
+        React.createElement(TechWorldMap)
+      )
+    );
+
+    const unit12Buttons = screen.getAllByText('Temperature & Hallucinations');
+    fireEvent.click(unit12Buttons[0]);
+    expect(screen.getByText('Sign in to Continue to Unit 1.2')).toBeTruthy();
+    expect(screen.getByText('Continue with Google')).toBeTruthy();
   });
 });

@@ -25,13 +25,15 @@ import type { LessonUnit, MissionTask, SimulatorLogEntry } from '@/curriculum/ty
 import { useLocale } from '@/i18n/LocaleProvider';
 import { useTheme } from '@/components/providers/ThemeProvider';
 import { useProgress } from '@/lib/progress/useProgress';
-import { canAccessUnit } from '@/lib/entitlements';
+import { canAccessUnit, getUnitAccessBlockReason } from '@/lib/entitlements';
 import { resolveSimulatorComponent } from '@/components/simulators/SimulatorRegistry';
 import { LiteLearnLogo } from '@/components/brand/LiteLearnLogo';
 import { GlossaryText } from './GlossaryText';
 import { SimulatorFrame } from './SimulatorFrame';
 import { AiTutorDrawer } from './AiTutorDrawer';
+import { LoginGateCard, LoginRequiredModal, type LoginGateTarget } from './LoginRequiredModal';
 import { getAdjacentUnits, getModuleBySlug } from '@/curriculum/units';
+import { getAllRoadmapUnits } from '@/curriculum/roadmap';
 
 type MobileTab = 'guide' | 'sandbox';
 
@@ -41,6 +43,7 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
   const {
     snapshot,
     effectiveTier,
+    isAuthenticated,
     saveUnitProgress,
     setDevPlanTier,
     devSwitcherVisible,
@@ -63,6 +66,7 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
   const [logEntry, setLogEntry] = useState<SimulatorLogEntry | null>(null);
   const [sandboxSummary, setSandboxSummary] = useState('');
   const [tutorOpen, setTutorOpen] = useState(false);
+  const [loginGateTarget, setLoginGateTarget] = useState<LoginGateTarget | null>(null);
 
   useEffect(() => {
     if (!savedRecord) return;
@@ -74,7 +78,8 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
 
   const mod = getModuleBySlug(unit.moduleSlug);
   const { prev, next } = getAdjacentUnits(unit.moduleSlug, unit.slug);
-  const hasAccess = canAccessUnit(unit.code, effectiveTier);
+  const blockReason = getUnitAccessBlockReason(unit.code, effectiveTier, isAuthenticated);
+  const hasAccess = blockReason === null;
   const SimulatorComponent = useMemo(
     () => resolveSimulatorComponent(unit.simulatorId),
     [unit.simulatorId]
@@ -347,16 +352,42 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
                   <span>{locale === 'zh' ? '查看并打印毕业证书 →' : 'View Capstone Certificate →'}</span>
                 </Link>
               ) : next ? (
-                <Link
-                  href={`/learn/${next.moduleSlug}/${next.slug}`}
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm sm:text-base font-semibold text-white hover:bg-accent-hover transition-colors shadow-sm"
-                >
-                  <span>
-                    {locale === 'zh'
-                      ? `继续下一单元 (${next.code}) →`
-                      : `Continue to Next Unit (${next.code}) →`}
-                  </span>
-                </Link>
+                canAccessUnit(next.code, effectiveTier, isAuthenticated) ? (
+                  <Link
+                    href={`/learn/${next.moduleSlug}/${next.slug}`}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm sm:text-base font-semibold text-white hover:bg-accent-hover transition-colors shadow-sm"
+                  >
+                    <span>
+                      {locale === 'zh'
+                        ? `继续下一单元 (${next.code}) →`
+                        : `Continue to Next Unit (${next.code}) →`}
+                    </span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isAuthenticated) {
+                        setLoginGateTarget({
+                          code: next.code,
+                          moduleSlug: next.moduleSlug,
+                          slug: next.slug,
+                          title: getAllRoadmapUnits().find((u) => u.code === next.code)?.title ?? { en: 'Unit ' + next.code, zh: '第 ' + next.code + ' 单元' },
+                        });
+                      } else {
+                        window.location.href = '/pricing';
+                      }
+                    }}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-accent px-6 py-3 text-sm sm:text-base font-semibold text-white hover:bg-accent-hover transition-colors shadow-sm cursor-pointer"
+                  >
+                    <Lock className="h-4 w-4" />
+                    <span>
+                      {locale === 'zh'
+                        ? `继续下一单元 (${next.code}) →`
+                        : `Continue to Next Unit (${next.code}) →`}
+                    </span>
+                  </button>
+                )
               ) : (
                 <Link
                   href="/learn"
@@ -630,46 +661,76 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
     return (
       <div className="flex flex-col flex-1 min-w-0">
         {renderTopLessonBar()}
-        <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:py-16 space-y-6">
-          <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-5">
-            <div className="inline-flex items-center gap-2 rounded-full bg-spark/15 px-3 py-1 text-xs font-bold text-spark-ink">
-              <Lock className="h-3.5 w-3.5" />
-              <span>
-                {locale === 'zh'
-                  ? 'Pro / 终身版进阶实验室'
-                  : 'Pro / Lifetime Interactive Lab'}
-              </span>
-            </div>
+        <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:py-16 space-y-6">
+          <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-6">
+            {blockReason === 'login_required' ? (
+              <>
+                <LoginGateCard
+                  target={{
+                    code: unit.code,
+                    moduleSlug: unit.moduleSlug,
+                    slug: unit.slug,
+                    title: unit.title,
+                  }}
+                  locale={locale}
+                />
+                <div className="flex flex-col sm:flex-row gap-3 pt-2 border-t border-border/70">
+                  <Link
+                    href="/learn/llms-101/tokenizer-context"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border bg-canvas px-5 py-2.5 text-sm font-semibold text-ink hover:bg-subtle"
+                  >
+                    {locale === 'zh' ? '先试学 Unit 1.1 免费实验 →' : 'Try Unit 1.1 Free Trial →'}
+                  </Link>
+                  <Link
+                    href="/learn"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border bg-canvas px-5 py-2.5 text-sm font-semibold text-ink-secondary hover:text-ink hover:bg-subtle"
+                  >
+                    {locale === 'zh' ? '← 返回学习地图' : '← Back to Learning Map'}
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="inline-flex items-center gap-2 rounded-full bg-spark/15 px-3 py-1 text-xs font-bold text-spark-ink">
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>
+                    {locale === 'zh'
+                      ? 'Pro / 终身版进阶实验室'
+                      : 'Pro / Lifetime Interactive Lab'}
+                  </span>
+                </div>
 
-            <div className="space-y-2">
-              <p className="font-mono text-xs text-ink-secondary">
-                Unit {unit.code} · {mod?.title[locale]}
-              </p>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-ink">
-                {unit.title[locale]}
-              </h1>
-              <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
-                {unit.subtitle[locale]}
-              </p>
-            </div>
+                <div className="space-y-2">
+                  <p className="font-mono text-xs text-ink-secondary">
+                    Unit {unit.code} · {mod?.title[locale]}
+                  </p>
+                  <h1 className="text-2xl sm:text-3xl font-extrabold text-ink">
+                    {unit.title[locale]}
+                  </h1>
+                  <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
+                    {unit.subtitle[locale]}
+                  </p>
+                </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
-              <Link
-                href="/pricing"
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
-              >
-                <Sparkles className="h-4 w-4" />
-                <span>
-                  {locale === 'zh' ? '升级解锁全部 18 个实验室' : 'Unlock All 18 Labs'}
-                </span>
-              </Link>
-              <Link
-                href="/learn"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border bg-canvas px-5 py-2.5 text-sm font-semibold text-ink hover:bg-subtle"
-              >
-                {locale === 'zh' ? '浏览 7 个免费试学单元' : 'Explore 7 Free Previews'}
-              </Link>
-            </div>
+                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                  <Link
+                    href="/pricing"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    <span>
+                      {locale === 'zh' ? '升级解锁全部 18 个实验室' : 'Unlock All 18 Labs'}
+                    </span>
+                  </Link>
+                  <Link
+                    href="/learn"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-border bg-canvas px-5 py-2.5 text-sm font-semibold text-ink hover:bg-subtle"
+                  >
+                    {locale === 'zh' ? '浏览免费入门单元' : 'Explore Starter Labs'}
+                  </Link>
+                </div>
+              </>
+            )}
 
             {devSwitcherVisible && (
               <div className="pt-4 border-t border-border space-y-2">
@@ -871,6 +932,12 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
           </div>
         </div>
       )}
+
+      <LoginRequiredModal
+        target={loginGateTarget}
+        locale={locale}
+        onClose={() => setLoginGateTarget(null)}
+      />
 
       {/* Friendly Context-Aware AI Bot Tutor Drawer */}
       <AiTutorDrawer

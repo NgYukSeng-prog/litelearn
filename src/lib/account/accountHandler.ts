@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { auth, signOut } from '@/auth';
 import { ensureSchema, getDb, isDatabaseConfigured } from '@/db';
 import { certificates, unitProgress, users } from '@/db/schema';
+import { isAvatarAnimationStyle, normalizeAvatarAnimation } from '@/lib/avatar/animations';
 import {
   getDailyTutorLimit,
   getTutorUsageCount,
@@ -33,6 +34,7 @@ export async function GET() {
         image: session.user.image ?? null,
         provider: 'credentials',
         preferredLocale: session.user.preferredLocale ?? 'en',
+        avatarAnimation: normalizeAvatarAnimation(session.user.avatarAnimation),
         planTier: session.user.planTier ?? 'free',
         effectiveTier: fallbackTier,
         xpTotal: 0,
@@ -65,6 +67,7 @@ export async function GET() {
       image: users.image,
       provider: users.provider,
       preferredLocale: users.preferredLocale,
+      avatarAnimation: users.avatarAnimation,
       planTier: users.planTier,
       xpTotal: users.xpTotal,
       streakDays: users.streakDays,
@@ -150,6 +153,7 @@ export async function PATCH(req: Request) {
   const updates: Partial<{
     name: string;
     preferredLocale: string;
+    avatarAnimation: string;
     updatedAt: Date;
   }> = {};
 
@@ -174,9 +178,19 @@ export async function PATCH(req: Request) {
     updates.preferredLocale = record.preferredLocale;
   }
 
-  if (!updates.name && !updates.preferredLocale) {
+  if (record.avatarAnimation !== undefined) {
+    if (!isAvatarAnimationStyle(record.avatarAnimation)) {
+      return NextResponse.json(
+        { error: 'INVALID_AVATAR_ANIMATION', message: 'Unsupported avatar animation style.' },
+        { status: 400 }
+      );
+    }
+    updates.avatarAnimation = record.avatarAnimation;
+  }
+
+  if (!updates.name && !updates.preferredLocale && !updates.avatarAnimation) {
     return NextResponse.json(
-      { error: 'NO_CHANGES', message: 'Provide a name or preferredLocale to update.' },
+      { error: 'NO_CHANGES', message: 'Provide a name, preferredLocale, or avatarAnimation to update.' },
       { status: 400 }
     );
   }
@@ -208,6 +222,7 @@ export async function PATCH(req: Request) {
       name: users.name,
       email: users.email,
       preferredLocale: users.preferredLocale,
+      avatarAnimation: users.avatarAnimation,
       planTier: users.planTier,
     });
 

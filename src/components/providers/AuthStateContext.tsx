@@ -4,6 +4,7 @@ import React, { createContext, useContext } from 'react';
 import { signOut, useSession } from 'next-auth/react';
 import type { Locale } from '@/i18n/types';
 import type { EffectiveTier, PlanTier } from '@/lib/entitlements';
+import type { AvatarAnimationStyle } from '@/lib/avatar/animations';
 
 export interface AuthUserSummary {
   id: string;
@@ -13,6 +14,7 @@ export interface AuthUserSummary {
   planTier: PlanTier;
   effectiveTier: EffectiveTier;
   preferredLocale: Locale;
+  avatarAnimation?: AvatarAnimationStyle;
 }
 
 export interface AuthStateValue {
@@ -47,6 +49,7 @@ export function SessionAuthBridge({
           planTier: data.user.planTier,
           effectiveTier: data.user.effectiveTier,
           preferredLocale: data.user.preferredLocale,
+          avatarAnimation: data.user.avatarAnimation,
         }
       : null;
 

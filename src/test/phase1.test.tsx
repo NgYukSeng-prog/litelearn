@@ -57,12 +57,14 @@ describe('Phase 1: i18n, Roadmap, and Hero MCP Sandbox', () => {
     }
   });
 
-  it('defines 6 levels, 18 units, and exactly 7 Free Previews including 4.1 MCP', () => {
+  it('defines 6 levels, 18 units, Unit 1.1 unauthenticated free, and 6 account-starter units', () => {
     expect(CURRICULUM_ROADMAP).toHaveLength(6);
     const units = getAllRoadmapUnits();
     expect(units).toHaveLength(18);
     const freeCodes = units.filter((u) => u.access === 'free').map((u) => u.code);
-    expect(freeCodes).toEqual(['1.1', '1.2', '1.3', '2.1', '2.2', '3.1', '4.1']);
+    expect(freeCodes).toEqual(['1.1']);
+    const accountCodes = units.filter((u) => u.access === 'account').map((u) => u.code);
+    expect(accountCodes).toEqual(['1.2', '1.3', '2.1', '2.2', '3.1', '4.1']);
 
     const entries = collectLocalizedNodes(CURRICULUM_ROADMAP, 'CURRICULUM_ROADMAP');
     for (const entry of entries) {
