@@ -25,15 +25,23 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
 });
 
-const logoIconUrl = withBasePath('/litelearn-logo.jpeg');
-
 export const metadata: Metadata = {
   title: 'LiteLearn by LiteWork Group — Interactive AI, Servers & MCP Academy',
   description:
     'See how AI, Servers & MCP actually work—by playing with them. Bilingual (EN / 中文) hands-on interactive micro-labs for builders, PMs, and beginners.',
   icons: {
-    icon: logoIconUrl,
-    apple: logoIconUrl,
+    icon: [
+      { url: withBasePath('/icon.png?v=2'), type: 'image/png', sizes: '512x512' },
+      { url: withBasePath('/favicon.ico?v=2'), sizes: 'any' },
+    ],
+    shortcut: withBasePath('/favicon.ico?v=2'),
+    apple: [
+      {
+        url: withBasePath('/apple-touch-icon.png?v=2'),
+        sizes: '180x180',
+        type: 'image/png',
+      },
+    ],
   },
 };
 
