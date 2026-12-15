@@ -7,6 +7,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { AppProviders } from '@/components/providers/AppProviders';
 import { PricingSection } from '@/components/landing/PricingSection';
 import { TechWorldMap } from '@/components/landing/TechWorldMap';
+import HomePage from '@/app/page';
+import AboutPage from '@/app/about/page';
+import ContactPage from '@/app/contact/page';
+import { AppNavbar } from '@/components/layout/AppNavbar';
+import { AppFooter } from '@/components/layout/AppFooter';
 import { UI_COPY } from '@/i18n/dictionary';
 import { GLOSSARY_TERMS } from '@/curriculum/glossary';
 import { FULL_IMPLEMENTED_UNITS } from '@/curriculum/units';
@@ -392,5 +397,59 @@ describe('Phase 6: Billing Polish, Security Audit, Health & Launch QA', () => {
     fireEvent.click(unit12Buttons[0]);
     expect(screen.getByText('Sign in to Continue to Unit 1.2')).toBeTruthy();
     expect(screen.getByText('Continue with Google')).toBeTruthy();
+  });
+
+  it('streamlines HomePage without Pricing/FAQ, moves FAQ to AboutPage, and renders ContactPage & Navbar/Footer updates', () => {
+    vi.stubEnv('NEXT_PUBLIC_STATIC_PREVIEW', 'true');
+
+    // 1. Streamlined Homepage: Hero + Map + CTA, NO Pricing / FAQ
+    const homeView = render(
+      React.createElement(AppProviders, null, React.createElement(HomePage))
+    );
+    expect(screen.getAllByText('Start Unit 1.1 Free →').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText('SIMPLE, TRANSPARENT PRICING')).toBeNull();
+    expect(screen.queryByText('FREQUENT QUESTIONS')).toBeNull();
+    homeView.unmount();
+
+    // 2. AboutPage includes FAQ
+    const aboutView = render(
+      React.createElement(AppProviders, null, React.createElement(AboutPage))
+    );
+    expect(screen.getByText('FREQUENT QUESTIONS')).toBeTruthy();
+    aboutView.unmount();
+
+    // 3. ContactPage works in EN & creates ready-to-send draft
+    const contactView = render(
+      React.createElement(AppProviders, null, React.createElement(ContactPage))
+    );
+    expect(screen.getByText('Contact Us')).toBeTruthy();
+    expect(screen.getByText('group.litework@gmail.com')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Your Name'), { target: { value: 'Ben' } });
+    fireEvent.change(screen.getByLabelText('Your Email'), { target: { value: 'ben@example.com' } });
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Testing inquiry form.' } });
+    fireEvent.click(screen.getByRole('button', { name: /Prepare Message/i }));
+    expect(screen.getByText('Your message draft is ready!')).toBeTruthy();
+    contactView.unmount();
+
+    // 4. Navbar omits Sign Out icon and includes Contact Us; Footer includes LiteWork & LiteSpend
+    const navFooterView = render(
+      React.createElement(
+        AppProviders,
+        null,
+        React.createElement(
+          React.Fragment,
+          null,
+          React.createElement(AppNavbar),
+          React.createElement(AppFooter)
+        )
+      )
+    );
+    expect(screen.queryByLabelText('Sign Out')).toBeNull();
+    expect(screen.queryByLabelText('退出')).toBeNull();
+    expect(screen.getAllByText('Contact Us').length).toBeGreaterThanOrEqual(2);
+    const liteSpendLink = screen.getByRole('link', { name: /LiteSpend/i });
+    expect(liteSpendLink.getAttribute('href')).toBe('https://ngyukseng-prog.github.io/litespend/');
+    expect(liteSpendLink.getAttribute('target')).toBe('_blank');
+    navFooterView.unmount();
   });
 });

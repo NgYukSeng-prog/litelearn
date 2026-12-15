@@ -18,6 +18,7 @@ export const UI_COPY = {
     learningMap: { en: 'Learning Map', zh: '学习路线图' },
     pricing: { en: 'Pricing', zh: '方案定价' },
     about: { en: 'About Us', zh: '关于我们' },
+    contact: { en: 'Contact Us', zh: '联系我们' },
     support: { en: 'Support', zh: '帮助与支持' },
     privacy: { en: 'Privacy', zh: '隐私政策' },
     terms: { en: 'Terms', zh: '服务条款' },
@@ -49,8 +50,8 @@ export const UI_COPY = {
       zh: '告别死记硬背与枯燥视频课。直接调参大模型、亲手测试改价漏洞、实时观察 MCP 工具调用流转——专为产品经理、创业者、学生与独立开发者打造。',
     },
     ctaPrimary: {
-      en: 'Start Learning Free →',
-      zh: '立即免费试学 →',
+      en: 'Start Unit 1.1 Free →',
+      zh: '免费试学第 1.1 单元 →',
     },
     ctaSecondary: {
       en: 'Explore the Tech Map',

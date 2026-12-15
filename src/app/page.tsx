@@ -2,24 +2,20 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Compass, Sparkles } from 'lucide-react';
+import { ArrowRight, Compass, Sparkles } from 'lucide-react';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { UI_COPY } from '@/i18n/dictionary';
 import { HeroMcpSandbox } from '@/components/landing/HeroMcpSandbox';
 import { TechWorldMap } from '@/components/landing/TechWorldMap';
-import { ValueHighlights } from '@/components/landing/ValueHighlights';
-import { OutcomeCards } from '@/components/landing/OutcomeCards';
-import { PricingSection } from '@/components/landing/PricingSection';
-import { FaqAccordion } from '@/components/landing/FaqAccordion';
 
 export default function HomePage() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
 
   return (
     <div className="flex flex-col min-w-0">
-      {/* Hero Section (Above the Fold) */}
+      {/* 1. Crisp Hero Section (Above the Fold) */}
       <section className="relative border-b border-border bg-canvas studio-grid overflow-hidden">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:py-14 lg:py-20 sm:px-6 lg:px-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:py-16 lg:py-22 sm:px-6 lg:px-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div className="lg:col-span-6 space-y-5 sm:space-y-6 min-w-0">
               <div className="inline-flex items-center gap-2 rounded-full border border-spark/35 bg-spark/10 px-3.5 py-1.5 text-xs font-semibold text-ink">
@@ -68,7 +64,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Metrics Bar */}
+      {/* Compact Metrics Strip */}
       <section className="border-b border-border bg-surface">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
@@ -89,20 +85,44 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Interactive Tech World Map */}
+      {/* 2. Interactive Tech World Map */}
       <TechWorldMap />
 
-      {/* Alternating Value Highlights */}
-      <ValueHighlights />
-
-      {/* Learner Outcome Cards */}
-      <OutcomeCards />
-
-      {/* Transparent Pricing Preview */}
-      <PricingSection id="pricing" />
-
-      {/* FAQ Accordion */}
-      <FaqAccordion />
+      {/* 3. Lightweight Final CTA Banner */}
+      <section className="py-14 sm:py-18 lg:py-20 bg-surface">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+          <div className="rounded-3xl border border-border bg-canvas p-7 sm:p-10 text-center shadow-xs space-y-5">
+            <p className="text-xs font-mono font-semibold uppercase tracking-widest text-accent">
+              {locale === 'zh' ? '3 分钟上手你的第一个实验' : 'HANDS-ON IN 3 MINUTES'}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
+              {locale === 'zh'
+                ? '别只看视频听概念——现在就亲手拆解大模型。'
+                : 'Ready to see how AI actually works under the hood?'}
+            </h2>
+            <p className="mx-auto max-w-xl text-sm sm:text-base text-ink-secondary leading-relaxed">
+              {locale === 'zh'
+                ? '从第 1.1 单元中英文 Token 拆分实验开始，无需登录即可直接上手；随时查看完整学习路线图探索全部 6 大关卡。'
+                : 'Start Unit 1.1 right now with no sign-in required, or open the Learning Map to preview all 6 progressive levels.'}
+            </p>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-1">
+              <Link
+                href="/learn/llms-101/tokenizer-context"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-accent px-6 py-3 text-sm sm:text-base font-semibold text-white shadow-sm hover:bg-accent-hover transition-colors"
+              >
+                {t(UI_COPY.hero.ctaPrimary)}
+              </Link>
+              <Link
+                href="/learn"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-border bg-surface px-6 py-3 text-sm sm:text-base font-semibold text-ink hover:bg-subtle transition-colors"
+              >
+                <span>{t(UI_COPY.nav.learningMap)}</span>
+                <ArrowRight className="h-4 w-4 text-accent" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LogIn, LogOut, Menu, Moon, Settings, Sun, X, ArrowRight } from 'lucide-react';
+import { LogIn, Menu, Moon, Settings, Sun, X, ArrowRight } from 'lucide-react';
 import { AnimatedAvatar } from '@/components/brand/AnimatedAvatar';
 import { useAvatarAnimation } from '@/components/providers/AvatarPrefProvider';
 import { LiteLearnLogo } from '@/components/brand/LiteLearnLogo';
@@ -15,7 +15,7 @@ import { useAuthState } from '@/components/providers/AuthStateContext';
 export function AppNavbar() {
   const { locale, setLocale, t } = useLocale();
   const { theme, toggleTheme } = useTheme();
-  const { status, user, isStaticPreview, logout } = useAuthState();
+  const { status, user, isStaticPreview } = useAuthState();
   const { avatarAnimation } = useAvatarAnimation();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -40,37 +40,42 @@ export function AppNavbar() {
     { href: '/learn', label: t(UI_COPY.nav.learningMap) },
     { href: '/pricing', label: t(UI_COPY.nav.pricing) },
     { href: '/about', label: t(UI_COPY.nav.about) },
+    { href: '/contact', label: t(UI_COPY.nav.contact) },
   ];
 
   const isSignedIn = status === 'authenticated' && user !== null;
   const loginLabel = locale === 'zh' ? '登录' : 'Log In';
-  const signOutLabel = locale === 'zh' ? '退出' : 'Sign Out';
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border bg-surface/92 backdrop-blur-md pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 lg:px-8 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]">
+      <div className="w-full flex md:grid md:grid-cols-[1fr_auto_1fr] h-16 items-center justify-between gap-2 sm:gap-4 px-4 sm:px-6 md:px-8 lg:px-12 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
         {/* Left: Brand Logo */}
-        <Link
-          href="/"
-          className="inline-flex min-h-[44px] items-center min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          aria-label="LiteLearn Home"
-        >
-          <LiteLearnLogo />
-        </Link>
+        <div className="flex items-center justify-self-start min-w-0">
+          <Link
+            href="/"
+            className="inline-flex min-h-[44px] items-center min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            aria-label="LiteLearn Home"
+          >
+            <LiteLearnLogo />
+          </Link>
+        </div>
 
-        {/* Center: Desktop Links */}
+        {/* Center: Desktop + iPad Primary Links */}
         <nav
           aria-label="Primary"
-          className="hidden md:flex items-center gap-1 text-sm font-medium"
+          className="hidden md:flex items-center justify-self-center gap-0.5 lg:gap-1.5 text-sm font-medium"
         >
           {navLinks.map((item) => {
+            const currentPath = pathname ?? '';
             const active =
-              item.href !== '/learn' ? pathname === item.href : pathname.startsWith('/learn') && pathname === item.href;
+              item.href !== '/learn'
+                ? currentPath === item.href
+                : currentPath.startsWith('/learn') && currentPath === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`inline-flex min-h-[44px] items-center px-3.5 py-2 rounded-lg transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                className={`inline-flex min-h-[44px] items-center px-2.5 lg:px-3.5 py-2 rounded-lg transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   active
                     ? 'bg-accent/10 text-accent font-semibold'
                     : 'text-ink-secondary hover:text-ink hover:bg-subtle'
@@ -82,9 +87,8 @@ export function AppNavbar() {
           })}
         </nav>
 
-        {/* Right: Locale Switcher + Theme + Auth/CTA + Mobile Hamburger */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Compact EN | 中文 Switcher */}
+        {/* Right: Locale Switcher + Theme + Settings + Profile / Auth */}
+        <div className="flex items-center justify-self-end gap-1.5 sm:gap-2 shrink-0">
           <div
             role="group"
             aria-label="Language switcher"
@@ -116,7 +120,6 @@ export function AppNavbar() {
             </button>
           </div>
 
-          {/* Theme Toggle */}
           <button
             type="button"
             onClick={toggleTheme}
@@ -144,27 +147,22 @@ export function AppNavbar() {
           </Link>
 
           {isSignedIn ? (
-            <div className="hidden sm:flex items-center gap-1.5">
-              <Link
-                href="/settings"
-                aria-label={locale === 'zh' ? '账户与设置' : 'Account & Settings'}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border bg-subtle hover:border-accent/45 px-3 py-1.5 text-xs font-semibold text-ink max-w-[190px] transition-colors"
-              >
-                <AnimatedAvatar name={user.name || user.email} image={user.image} animation={avatarAnimation} size="xs" />
-                <span className="truncate">{user.name || user.email}</span>
-                <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] uppercase text-accent shrink-0">
-                  {user.effectiveTier === 'owner_testing' ? 'OWNER' : user.effectiveTier}
-                </span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => void logout()}
-                aria-label={signOutLabel}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-subtle transition-colors cursor-pointer"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            </div>
+            <Link
+              href="/settings"
+              aria-label={locale === 'zh' ? '账户与设置' : 'Account & Settings'}
+              className="hidden sm:inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border bg-subtle hover:border-accent/45 px-3 py-1.5 text-xs font-semibold text-ink max-w-[190px] transition-colors"
+            >
+              <AnimatedAvatar
+                name={user.name || user.email}
+                image={user.image}
+                animation={avatarAnimation}
+                size="xs"
+              />
+              <span className="truncate">{user.name || user.email}</span>
+              <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] uppercase text-accent shrink-0">
+                {user.effectiveTier === 'owner_testing' ? 'OWNER' : user.effectiveTier}
+              </span>
+            </Link>
           ) : (
             <div className="hidden sm:flex items-center gap-1.5">
               {!isStaticPreview && (
@@ -209,7 +207,7 @@ export function AppNavbar() {
       {mobileOpen && (
         <div className="md:hidden">
           <div
-            className="fixed inset-0 top-[calc(4rem+env(safe-area-inset-top))] z-30 bg-ink/30 backdrop-blur-xs"
+            className="fixed inset-0 top-[calc(4rem+env(safe-area-inset-top))] z-30 bg-ink/30"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
@@ -236,7 +234,7 @@ export function AppNavbar() {
               >
                 <span className="inline-flex items-center gap-2">
                   <Settings className="h-4 w-4 text-accent" />
-                  <span>{locale === 'zh' ? '设置与套餐' : 'Settings & Plan'}</span>
+                  <span>{locale === 'zh' ? '设置与账号' : 'Settings & Account'}</span>
                 </span>
                 <ArrowRight className="h-4 w-4 text-ink-secondary" />
               </Link>
@@ -249,41 +247,27 @@ export function AppNavbar() {
                 <ArrowRight className="h-4 w-4 text-ink-secondary" />
               </Link>
 
-              <div className="pt-2 mt-1 border-t border-border space-y-2">
-                {isSignedIn ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      void logout();
-                    }}
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-border bg-subtle px-4 py-2.5 text-sm font-semibold text-ink"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    <span>{signOutLabel}</span>
-                  </button>
-                ) : (
-                  <>
-                    {!isStaticPreview && (
-                      <Link
-                        href="/login"
-                        onClick={() => setMobileOpen(false)}
-                        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-subtle"
-                      >
-                        <LogIn className="h-4 w-4 text-accent" />
-                        <span>{loginLabel}</span>
-                      </Link>
-                    )}
+              {!isSignedIn && (
+                <div className="pt-2 mt-1 border-t border-border space-y-2">
+                  {!isStaticPreview && (
                     <Link
-                      href="/learn/llms-101/tokenizer-context"
+                      href="/login"
                       onClick={() => setMobileOpen(false)}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-subtle"
                     >
-                      <span>{t(UI_COPY.hero.ctaPrimary)}</span>
+                      <LogIn className="h-4 w-4 text-accent" />
+                      <span>{loginLabel}</span>
                     </Link>
-                  </>
-                )}
-              </div>
+                  )}
+                  <Link
+                    href="/learn/llms-101/tokenizer-context"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
+                  >
+                    <span>{t(UI_COPY.hero.ctaPrimary)}</span>
+                  </Link>
+                </div>
+              )}
             </div>
           </nav>
         </div>
