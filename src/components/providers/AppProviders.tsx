@@ -1,11 +1,11 @@
 'use client';
 
 import React from 'react';
-import { MotionConfig } from 'framer-motion';
 import { SessionProvider } from 'next-auth/react';
 import { LocaleProvider } from '@/i18n/LocaleProvider';
 import { ThemeProvider } from './ThemeProvider';
 import { GuestMergeSync } from './GuestMergeSync';
+import { MotionPrefProvider } from './MotionPrefProvider';
 import {
   SessionAuthBridge,
   StaticAuthProvider,
@@ -17,7 +17,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const core = (
     <ThemeProvider>
       <LocaleProvider>
-        <MotionConfig reducedMotion="user">{children}</MotionConfig>
+        <MotionPrefProvider>{children}</MotionPrefProvider>
       </LocaleProvider>
     </ThemeProvider>
   );

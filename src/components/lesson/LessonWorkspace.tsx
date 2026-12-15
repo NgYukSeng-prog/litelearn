@@ -30,6 +30,7 @@ import { resolveSimulatorComponent } from '@/components/simulators/SimulatorRegi
 import { LiteLearnLogo } from '@/components/brand/LiteLearnLogo';
 import { GlossaryText } from './GlossaryText';
 import { SimulatorFrame } from './SimulatorFrame';
+import { AiTutorDrawer } from './AiTutorDrawer';
 import { getAdjacentUnits, getModuleBySlug } from '@/curriculum/units';
 
 type MobileTab = 'guide' | 'sandbox';
@@ -871,70 +872,19 @@ export function LessonWorkspace({ unit }: { unit: LessonUnit }) {
         </div>
       )}
 
-      {/* Friendly AI Bot Tutor Drawer */}
-      {tutorOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="AI Tutor"
-          className="fixed inset-0 z-50 flex justify-end"
-        >
-          <div
-            className="fixed inset-0 bg-ink/40 backdrop-blur-xs"
-            onClick={() => setTutorOpen(false)}
-          />
-          <div className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-border bg-surface p-5 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2.5">
-                <LiteLearnLogo iconOnly size="sm" />
-                <h2 className="text-base font-bold text-ink">
-                  {locale === 'zh' ? 'LiteLearn AI 导师' : 'LiteLearn AI Tutor'}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTutorOpen(false)}
-                aria-label="Close AI Tutor"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-secondary hover:bg-subtle cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="rounded-xl border border-border bg-canvas p-3.5 space-y-1.5">
-              <p className="text-[11px] font-mono font-bold uppercase text-accent">
-                {locale === 'zh' ? '当前读取的沙盒上下文' : 'Live Sandbox Context'}
-              </p>
-              <p className="font-mono text-xs text-ink-secondary break-words">
-                {sandboxSummary || `Unit ${unit.code} · ${unit.title.en}`}
-              </p>
-            </div>
-
-            <p className="text-sm text-ink-secondary leading-relaxed">
-              {locale === 'zh'
-                ? 'AI 导师需要登录免费账号后调用服务端 Gemini 接口（防刷配额：免费版每日 5 次，终身版 40 次，Pro 版 100 次）。'
-                : 'To protect daily Gemini API quotas (5/day Free, 40/day Lifetime, 100/day Pro), sign in with a free account before asking the live AI Tutor.'}
-            </p>
-
-            <div className="flex flex-col gap-2.5 pt-2">
-              <Link
-                href="/login"
-                onClick={() => setTutorOpen(false)}
-                className="flex min-h-[44px] items-center justify-center rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
-              >
-                {locale === 'zh' ? '登录以启用 AI 导师' : 'Sign In for AI Tutor'}
-              </Link>
-              <button
-                type="button"
-                onClick={() => setTutorOpen(false)}
-                className="flex min-h-[44px] items-center justify-center rounded-xl border border-border bg-subtle px-4 py-2.5 text-sm font-semibold text-ink cursor-pointer"
-              >
-                {locale === 'zh' ? '继续在沙盒中实验' : 'Keep Exploring Sandbox'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Friendly Context-Aware AI Bot Tutor Drawer */}
+      <AiTutorDrawer
+        open={tutorOpen}
+        onClose={() => setTutorOpen(false)}
+        locale={locale}
+        moduleTitle={mod?.title[locale] ?? unit.moduleSlug}
+        unitCode={unit.code}
+        unitTitle={unit.title[locale]}
+        activeStepHeading={currentStep?.heading[locale]}
+        activeMissionLabel={activeMission?.label[locale]}
+        sandboxSummary={sandboxSummary}
+        inQuizMode={isQuizStage}
+      />
     </div>
   );
 }

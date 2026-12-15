@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LogIn, LogOut, Menu, Moon, Sun, User, X, ArrowRight } from 'lucide-react';
+import { LogIn, LogOut, Menu, Moon, Settings, Sun, User, X, ArrowRight } from 'lucide-react';
 import { LiteLearnLogo } from '@/components/brand/LiteLearnLogo';
 import { useLocale } from '@/i18n/LocaleProvider';
 import { UI_COPY } from '@/i18n/dictionary';
@@ -131,15 +131,28 @@ export function AppNavbar() {
             )}
           </button>
 
+          <Link
+            href="/settings"
+            aria-label={locale === 'zh' ? '设置' : 'Settings'}
+            title={locale === 'zh' ? '设置与偏好' : 'Settings & Preferences'}
+            className="hidden md:inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-surface text-ink-secondary hover:text-ink hover:bg-subtle transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Settings className="h-4 w-4" />
+          </Link>
+
           {isSignedIn ? (
             <div className="hidden sm:flex items-center gap-1.5">
-              <span className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border bg-subtle px-3 py-1.5 text-xs font-semibold text-ink max-w-[170px]">
+              <Link
+                href="/settings"
+                aria-label={locale === 'zh' ? '账户与设置' : 'Account & Settings'}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border bg-subtle hover:border-accent/45 px-3 py-1.5 text-xs font-semibold text-ink max-w-[190px] transition-colors"
+              >
                 <User className="h-3.5 w-3.5 text-accent shrink-0" />
                 <span className="truncate">{user.name || user.email}</span>
                 <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] uppercase text-accent shrink-0">
                   {user.effectiveTier === 'owner_testing' ? 'OWNER' : user.effectiveTier}
                 </span>
-              </span>
+              </Link>
               <button
                 type="button"
                 onClick={() => void logout()}
@@ -213,6 +226,17 @@ export function AppNavbar() {
                   <ArrowRight className="h-4 w-4 text-ink-secondary" />
                 </Link>
               ))}
+              <Link
+                href="/settings"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-[44px] items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-ink hover:bg-subtle"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Settings className="h-4 w-4 text-accent" />
+                  <span>{locale === 'zh' ? '设置与套餐' : 'Settings & Plan'}</span>
+                </span>
+                <ArrowRight className="h-4 w-4 text-ink-secondary" />
+              </Link>
               <Link
                 href="/support"
                 onClick={() => setMobileOpen(false)}
